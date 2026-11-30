@@ -114,7 +114,7 @@ pre.sourceCode a{display:none}
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{enableMenu:false}};</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
 </head><body>
-<header class="strip"><p class="curso">algolib · Estructuras de Datos y Algoritmos</p><h1>Lección 8 — Árboles aumentados y estadísticos de orden</h1><p class="desc">Teorema de aumentación, select y rank en O(lg n), treaps con split/merge y árboles de intervalos.</p><div class="pages"><a href="index.html">Inicio</a><a href="L00.html">L00 · Prerrequisitos</a><a href="L01.html">L01 · Notas</a><a href="L02.html">L02 · Notas</a><a href="L03.html">L03 · Notas</a><a href="L04.html">L04 · Notas</a><a href="L05.html">L05 · Notas</a><a href="L06.html">L06 · Notas</a><a href="L07.html">L07 · Notas</a><a href="L08.html" aria-current="page">L08 · Notas</a><a href="L09.html">L09 · Notas</a><a href="L10.html">L10 · Notas</a><a href="L11.html">L11 · Notas</a><a href="L12.html">L12 · Notas</a><a href="L13.html">L13 · Notas</a></div></header><nav class="toc" aria-label="Secciones"><div class="scroll"><a href="#objetivos-de-aprendizaje">Objetivos de aprendizaje</a><a href="#mapa-de-la-lección">Mapa de la lección</a><a href="#estadísticos-de-orden-dinámicos">1. Estadísticos de orden dinámicos</a><a href="#el-teorema-de-aumentación">2. El teorema de aumentación</a><a href="#select-y-rank">3. select y rank</a><a href="#treaps-balance-por-azar">4. Treaps: balance por azar</a><a href="#otras-aumentaciones">5. Otras aumentaciones</a><a href="#resumen-de-paradigmas-en-este-lab">6. Resumen de paradigmas en este…</a><a href="#guía-del-lab-08">7. Guía del Lab 08</a><a href="#comprueba-tu-comprensión">8. Comprueba tu comprensión</a><a href="#problem-set-8">9. Problem Set 8</a><a href="#referencias">Referencias</a></div></nav><main><blockquote>
+<header class="strip"><p class="curso">algolib · Estructuras de Datos y Algoritmos</p><h1>Lección 8 — Árboles aumentados y estadísticos de orden</h1><p class="desc">Teorema de aumentación, select y rank en O(lg n), treaps con split/merge y árboles de intervalos.</p><div class="pages"><a href="index.html">Inicio</a><a href="L00.html">L00 · Prerrequisitos</a><a href="L01.html">L01 · Notas</a><a href="L02.html">L02 · Notas</a><a href="L03.html">L03 · Notas</a><a href="L04.html">L04 · Notas</a><a href="L05.html">L05 · Notas</a><a href="L06.html">L06 · Notas</a><a href="L07.html">L07 · Notas</a><a href="L08.html" aria-current="page">L08 · Notas</a><a href="L09.html">L09 · Notas</a><a href="L10.html">L10 · Notas</a><a href="L11.html">L11 · Notas</a><a href="L12.html">L12 · Notas</a><a href="L13.html">L13 · Notas</a></div></header><nav class="toc" aria-label="Secciones"><div class="scroll"><a href="#objetivos-de-aprendizaje">Objetivos de aprendizaje</a><a href="#mapa-de-la-lección">Mapa de la lección</a><a href="#estadísticos-de-orden-dinámicos">1. Estadísticos de orden dinámicos</a><a href="#el-teorema-de-aumentación">2. El teorema de aumentación</a><a href="#select-y-rank">3. select y rank</a><a href="#balance-sin-alturas-treaps-y-splay-trees">4. Balance sin alturas: treaps y…</a><a href="#otras-aumentaciones">5. Otras aumentaciones</a><a href="#resumen-de-paradigmas-en-este-lab">6. Resumen de paradigmas en este…</a><a href="#guía-del-lab-08">7. Guía del Lab 08</a><a href="#comprueba-tu-comprensión">8. Comprueba tu comprensión</a><a href="#problem-set-8">9. Problem Set 8</a><a href="#referencias">Referencias</a></div></nav><main><blockquote>
 <p><strong>Prerrequisitos:</strong> Lección 5 (§5.2 análisis de quicksort aleatorizado) y Lección 7 completa (BST, rotaciones, AVL).</p>
 <p><strong>Cómo estudiar esta lección:</strong> es una lección de <strong>diseño</strong>: no inventa una estructura nueva, sino un método para agregar información a una que ya funciona sin romper sus garantías. Para cada campo aumentado pregúntate: <em>¿lo puedo calcular mirando solo al nodo y a sus dos hijos?</em></p>
 <p><strong>Lab asociado:</strong> <code>lab08</code>: <code>OrderStatSet</code> (C, C++ y Rust).</p>
@@ -480,8 +480,8 @@ rank(70) = 7, rank(75) = 8, rank(1000) = 15</code></pre>
 <figcaption aria-hidden="true">select(10) recorre un camino guiado por los tamaños</figcaption>
 </figure>
 <hr/>
-<h2 id="treaps-balance-por-azar">4. Treaps: balance por azar</h2>
-<p>El AVL garantiza la altura con reglas locales y casos. Hay una alternativa mucho más corta de programar que garantiza altura <span class="math inline">\(O(\lg n)\)</span> <strong>en esperanza</strong>.</p>
+<h2 id="balance-sin-alturas-treaps-y-splay-trees">4. Balance sin alturas: treaps y splay trees</h2>
+<p>El AVL garantiza la altura con reglas locales y casos. Hay dos alternativas mucho más cortas de programar que no guardan alturas: el <strong>treap</strong> (§4.1–4.2), que garantiza altura <span class="math inline">\(O(\lg n)\)</span> <strong>en esperanza</strong>, y el <strong>splay tree</strong> (§4.3, de lectura), que garantiza costo <span class="math inline">\(O(\lg n)\)</span> <strong>amortizado</strong>.</p>
 <h3 id="definición">4.1 Definición</h3>
 <p>Un <strong>treap</strong> (<em>tree + heap</em>; Seidel y Aragon, 1989) guarda en cada nodo una clave y una <strong>prioridad</strong> elegida al azar al insertar, y cumple dos invariantes a la vez:</p>
 <ul>
@@ -540,6 +540,127 @@ erase(k):   (L, R) ← split(t, k);  quitar el mínimo de R (que es k);  t ← m
 </tr>
 </tbody>
 </table></div>
+<h3 id="splay-trees-balance-por-autoajuste">4.3 Splay trees: balance por autoajuste</h3>
+<p>El AVL guarda una altura por nodo y el treap una prioridad. Un <strong>splay tree</strong> (<em>árbol biselado</em>; Sleator y Tarjan, 1985) no guarda <strong>nada</strong> extra: es un BST simple que, cada vez que se accede a una clave <span class="math inline">\(x\)</span>, la sube hasta la raíz con rotaciones. Esa operación se llama <code>splay(x)</code>. Las claves que se usan seguido quedan cerca de la raíz, como los platos de uso diario quedan al frente de la alacena.</p>
+<p>No promete <span class="math inline">\(O(\lg n)\)</span> en cada operación, sino <strong>amortizado</strong> (L01 §6.3, con un ajuste en el Teorema 7 porque el árbol no empieza vacío): ninguna secuencia de <span class="math inline">\(m\)</span> accesos cuesta más que <span class="math inline">\(O((m+n)\lg n)\)</span>.</p>
+<h4 id="los-tres-casos">Los tres casos</h4>
+<p>Sea <span class="math inline">\(y\)</span> el padre de <span class="math inline">\(x\)</span> y <span class="math inline">\(z\)</span> su abuelo. <code>splay(x)</code> repite uno de tres pasos hasta que <span class="math inline">\(x\)</span> es la raíz. Cada rotación es la de L07 §3.</p>
+<ul>
+<li><strong>Zig</strong> (<span class="math inline">\(y\)</span> es la raíz): una rotación, que sube <span class="math inline">\(x\)</span> sobre <span class="math inline">\(y\)</span>. Solo ocurre en el último paso.</li>
+<li><strong>Zig-zig</strong> (<span class="math inline">\(x\)</span> e <span class="math inline">\(y\)</span> son hijos del mismo lado): primero se rota en el <strong>abuelo</strong> (sube <span class="math inline">\(y\)</span> sobre <span class="math inline">\(z\)</span>) y después en el padre (sube <span class="math inline">\(x\)</span> sobre <span class="math inline">\(y\)</span>).</li>
+<li><strong>Zig-zag</strong> (<span class="math inline">\(x\)</span> es hijo derecho de <span class="math inline">\(y\)</span> e <span class="math inline">\(y\)</span> es hijo izquierdo de <span class="math inline">\(z\)</span>, o al revés): dos rotaciones que suben <span class="math inline">\(x\)</span>, primero sobre <span class="math inline">\(y\)</span> y luego sobre <span class="math inline">\(z\)</span>.</li>
+</ul>
+<pre><code>  zig-zig                          zig-zag
+          z            x               z                x
+         / \          / \             / \             /   \
+        y   D        A   y           y   D           y     z
+       / \     ──▶      / \         / \      ──▶    / \   / \
+      x   C            B   z       A   x           A   B C   D
+     / \                  / \         / \
+    A   B                C   D       B   C</code></pre>
+<p>Los subárboles <span class="math inline">\(A\)</span>, <span class="math inline">\(B\)</span>, <span class="math inline">\(C\)</span>, <span class="math inline">\(D\)</span> no cambian por dentro; solo cambian los hijos de <span class="math inline">\(x\)</span>, <span class="math inline">\(y\)</span> y <span class="math inline">\(z\)</span>. El orden en zig-zig importa: subir <span class="math inline">\(x\)</span> con rotaciones simples, siempre sobre su padre, <strong>no</strong> da la cota (lo vemos en el ejemplo).</p>
+<h4 id="un-ejemplo-con-números">Un ejemplo con números</h4>
+<p>Inserto <span class="math inline">\(7, 6, 5, 4, 3, 2, 1\)</span> en un BST simple: queda un camino, con <span class="math inline">\(7\)</span> en la raíz y <span class="math inline">\(1\)</span> a profundidad 6. Ahora accedo a <span class="math inline">\(1\)</span> y hago <code>splay(1)</code>. Los tres pasos son zig-zig:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Rotaciones</th>
+<th><code>size(1)</code> después</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>sube 2 sobre 3, luego 1 sobre 2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>sube 4 sobre 5, luego 1 sobre 4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>3</td>
+<td>sube 6 sobre 7, luego 1 sobre 6</td>
+<td>7</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>  antes: camino            después de splay(1)
+              7                1
+             /                  \
+            6                    6
+           /                    / \
+          5                    4   7
+         /                    / \
+        4                    2   5
+       /                      \
+      3                        3
+     /
+    2
+   /
+  1</code></pre>
+<ul>
+<li>Fueron <strong>6 rotaciones</strong>: el acceso fue caro.</li>
+<li>La altura bajó de <strong>6 a 4</strong>. Con un camino de <span class="math inline">\(n\)</span> nodos la altura baja de <span class="math inline">\(n-1\)</span> a cerca de <span class="math inline">\(n/2\)</span> (con <span class="math inline">\(n=1023\)</span>, de 1022 a 512): el camino se dobla a la mitad.</li>
+<li>Si en lugar de eso subo <span class="math inline">\(1\)</span> con 6 rotaciones simples sobre su padre, el resultado es <strong>otro camino</strong> (<span class="math inline">\(1\)</span> y abajo <span class="math inline">\(7, 6, \dots, 2\)</span>): la altura sigue en 6, y acceder después a <span class="math inline">\(2\)</span> vuelve a costar 6.</li>
+</ul>
+<p>El splay pagó caro, pero dejó el árbol mejor. El potencial mide exactamente ese “mejor”.</p>
+<h4 id="el-potencial">El potencial</h4>
+<p>Para cada nodo <span class="math inline">\(v\)</span>, sea <span class="math inline">\(s(v)\)</span> el número de nodos de su subárbol (es el <code>size</code> de §3, pero aquí <strong>no se guarda</strong>: solo existe en el análisis) y <span class="math display">\[r(v)=\lg s(v).\]</span> Sleator y Tarjan llaman a <span class="math inline">\(r(v)\)</span> el <em>rank</em> del nodo; no tiene relación con <code>rank</code> de §3. El potencial del árbol es la suma sobre todos sus nodos: <span class="math display">\[\Phi=\sum_{v}r(v).\]</span> Como <span class="math inline">\(s(v)\ge1\)</span>, cada <span class="math inline">\(r(v)\ge0\)</span>, así que <span class="math inline">\(\Phi\ge0\)</span>. Un camino tiene <span class="math inline">\(\Phi\)</span> grande y un árbol balanceado, chico. El <strong>costo real</strong> de un splay es su número de rotaciones (bajar hasta <span class="math inline">\(x\)</span> cuesta lo mismo más uno: un nivel por rotación). Como en L01 §6.4(c), el costo amortizado es <span class="math inline">\(\hat c=c+\Delta\Phi\)</span>.</p>
+<p><em>Con números</em>, en el ejemplo:</p>
+<ul>
+<li>Antes, los tamaños son <span class="math inline">\(1, 2, \dots, 7\)</span>: <span class="math inline">\(\Phi=\lg1+\lg2+\dots+\lg7=\lg(7!)=\lg5040\approx12.30\)</span>.</li>
+<li>Después, los tamaños son <span class="math inline">\(7, 6, 4, 2\)</span> y tres hojas de tamaño 1: <span class="math inline">\(\Phi\approx2.81+2.58+2+1=8.39\)</span>.</li>
+<li><span class="math inline">\(\hat c=6+(8.39-12.30)\approx2.09\)</span>. La caída del potencial pagó casi todas las rotaciones.</li>
+<li>Con las rotaciones simples, <span class="math inline">\(\Phi\)</span> queda en <span class="math inline">\(12.30\)</span>: nada paga las 6 rotaciones.</li>
+</ul>
+<blockquote>
+<p><strong>Lema 5 (una desigualdad).</strong> Si <span class="math inline">\(a&gt;0\)</span> y <span class="math inline">\(b&gt;0\)</span>, entonces <span class="math inline">\(\lg a+\lg b\le2\lg(a+b)-2\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> con <span class="math inline">\(a=1\)</span>, <span class="math inline">\(b=3\)</span>: <span class="math inline">\(0+1.58\le2\cdot2-2=2\)</span> ✓. Con <span class="math inline">\(a=b=2\)</span>: <span class="math inline">\(1+1=2\le2\cdot2-2=2\)</span> ✓ (se alcanza la igualdad cuando <span class="math inline">\(a=b\)</span>).</p>
+<p><em>Demostración.</em></p>
+<p><strong>Paso 1. Parto de un cuadrado.</strong> Todo número al cuadrado es <span class="math inline">\(\ge0\)</span>: <span class="math display">\[(a-b)^2\ge0\]</span></p>
+<p><strong>Paso 2. Desarrollo el binomio.</strong> <span class="math display">\[a^2-2ab+b^2\ge0\]</span></p>
+<p><strong>Paso 3. Sumo <span class="math inline">\(4ab\)</span> a los dos lados.</strong> Sumar lo mismo a ambos lados no voltea la desigualdad: <span class="math display">\[a^2+2ab+b^2\ge4ab\]</span></p>
+<p><strong>Paso 4. Reconozco el binomio al cuadrado</strong> y leo la desigualdad de derecha a izquierda: <span class="math display">\[4ab\le(a+b)^2\]</span></p>
+<p><strong>Paso 5. Saco <span class="math inline">\(\lg\)</span> a los dos lados.</strong> Los dos lados son positivos y <span class="math inline">\(\lg\)</span> es creciente, así que la dirección se conserva: <span class="math display">\[\lg(4ab)\le\lg\big((a+b)^2\big)\]</span></p>
+<p><strong>Paso 6. Uso las reglas de L00 §5.3:</strong> <span class="math inline">\(\lg(xy)=\lg x+\lg y\)</span>, <span class="math inline">\(\lg4=2\)</span> y <span class="math inline">\(\lg(x^2)=2\lg x\)</span>: <span class="math display">\[2+\lg a+\lg b\le2\lg(a+b)\]</span></p>
+<p><strong>Paso 7. Resto 2 a los dos lados.</strong> <span class="math display">\[\lg a+\lg b\le2\lg(a+b)-2\qquad\blacksquare\]</span></p>
+<blockquote>
+<p><strong>Lema 6 (de acceso; Sleator y Tarjan, 1985).</strong> El costo amortizado de <code>splay(x)</code> en un árbol con raíz <span class="math inline">\(t\)</span> es a lo más <span class="math inline">\(3\big(r(t)-r(x)\big)+1=O(\lg n)\)</span>.</p>
+</blockquote>
+<p>Primero acoto <strong>un</strong> paso. Escribo <span class="math inline">\(s, r\)</span> antes del paso y <span class="math inline">\(s', r'\)</span> después.</p>
+<p><em>Caso zig-zig</em> (el representativo). Quiero demostrar <span class="math inline">\(\hat c\le3\big(r'(x)-r(x)\big)\)</span>. Uso el dibujo de zig-zig y el Lema 5, que encierro en una caja: <span class="math display">\[\boxed{\,\lg a+\lg b\le2\lg(a+b)-2\quad(a,b&gt;0)\,}\]</span></p>
+<p><strong>Paso 1. Escribo el costo amortizado.</strong> Son 2 rotaciones, y solo cambian los subárboles de <span class="math inline">\(x\)</span>, <span class="math inline">\(y\)</span>, <span class="math inline">\(z\)</span>; los demás términos de <span class="math inline">\(\Phi\)</span> no se mueven: <span class="math display">\[\hat c=2+r'(x)+r'(y)+r'(z)-r(x)-r(y)-r(z)\]</span></p>
+<p><strong>Paso 2. <span class="math inline">\(x\)</span> hereda el subárbol de <span class="math inline">\(z\)</span>.</strong> Después, el subárbol de <span class="math inline">\(x\)</span> tiene los mismos nodos que tenía el de <span class="math inline">\(z\)</span> antes (<span class="math inline">\(x, y, z, A, B, C, D\)</span>). Entonces <span class="math inline">\(r'(x)=r(z)\)</span> y se cancelan: <span class="math display">\[\hat c=2+r'(y)+r'(z)-r(x)-r(y)\]</span></p>
+<p><strong>Paso 3. Agrando <span class="math inline">\(r'(y)\)</span>.</strong> Después, <span class="math inline">\(y\)</span> es hijo de <span class="math inline">\(x\)</span>: su subárbol está dentro del de <span class="math inline">\(x\)</span>, así que <span class="math inline">\(r'(y)\le r'(x)\)</span>. Cambiar un sumando por uno mayor conserva el <span class="math inline">\(\le\)</span>: <span class="math display">\[\hat c\le2+r'(x)+r'(z)-r(x)-r(y)\]</span></p>
+<p><strong>Paso 4. Agrando <span class="math inline">\(-r(y)\)</span>.</strong> Antes, <span class="math inline">\(x\)</span> era hijo de <span class="math inline">\(y\)</span>: <span class="math inline">\(r(x)\le r(y)\)</span>, es decir, <span class="math inline">\(-r(y)\le-r(x)\)</span>: <span class="math display">\[\hat c\le2+r'(x)+r'(z)-2r(x)\]</span></p>
+<p><strong>Paso 5. Cuento nodos.</strong> El subárbol de <span class="math inline">\(x\)</span> antes (<span class="math inline">\(x, A, B\)</span>) y el de <span class="math inline">\(z\)</span> después (<span class="math inline">\(z, C, D\)</span>) no comparten nodos, y juntos con <span class="math inline">\(y\)</span> forman el subárbol de <span class="math inline">\(x\)</span> después: <span class="math display">\[s(x)+s'(z)+1=s'(x)\]</span></p>
+<p><strong>Paso 6. Uso la caja</strong> con <span class="math inline">\(a=s(x)\)</span> y <span class="math inline">\(b=s'(z)\)</span>; como <span class="math inline">\(\lg s(x)=r(x)\)</span> y <span class="math inline">\(\lg s'(z)=r'(z)\)</span>, la caja dice: <span class="math display">\[\boxed{\,r(x)+r'(z)\le2\lg\big(s(x)+s'(z)\big)-2\,}\]</span></p>
+<p><strong>Paso 7. Acoto el logaritmo con el paso 5.</strong> Por el paso 5, <span class="math inline">\(s(x)+s'(z)=s'(x)-1&lt;s'(x)\)</span>. Como <span class="math inline">\(\lg\)</span> es creciente, la desigualdad se conserva al sacar <span class="math inline">\(\lg\)</span>: <span class="math display">\[\lg\big(s(x)+s'(z)\big)\le\lg s'(x)=r'(x)\]</span></p>
+<p><strong>Paso 8. Encadeno con el paso 6.</strong> Multiplico el paso 7 por <span class="math inline">\(2&gt;0\)</span>, que no voltea la desigualdad, y resto 2: <span class="math inline">\(2\lg\big(s(x)+s'(z)\big)-2\le2r'(x)-2\)</span>. Como el lado derecho del paso 6 es menor o igual que esto, el lado izquierdo también lo es: <span class="math display">\[r(x)+r'(z)\le2r'(x)-2\]</span></p>
+<p><strong>Paso 9. Despejo <span class="math inline">\(r'(z)\)</span></strong> restando <span class="math inline">\(r(x)\)</span> a los dos lados: <span class="math display">\[r'(z)\le2r'(x)-r(x)-2\]</span></p>
+<p><strong>Paso 10. Sustituyo el paso 9 en el paso 4.</strong> Cambiar <span class="math inline">\(r'(z)\)</span> por algo mayor conserva el <span class="math inline">\(\le\)</span>: <span class="math display">\[\hat c\le2+r'(x)+\big(2r'(x)-r(x)-2\big)-2r(x)\]</span></p>
+<p><strong>Paso 11. Junto términos:</strong> <span class="math inline">\(2-2=0\)</span>, <span class="math inline">\(r'(x)+2r'(x)=3r'(x)\)</span> y <span class="math inline">\(-r(x)-2r(x)=-3r(x)\)</span>: <span class="math display">\[\hat c\le3\big(r'(x)-r(x)\big)\]</span></p>
+<p><strong>Paso 12. Compruebo con el ejemplo.</strong> En el paso 2 de <code>splay(1)</code>, <span class="math inline">\(s(1)\)</span> pasa de 3 a 5 y <span class="math inline">\(\Phi\)</span> baja <span class="math inline">\(1.585\)</span>: <span class="math inline">\(\hat c=2-1.585=0.415\)</span>, y la cota es <span class="math inline">\(3(\lg5-\lg3)\approx2.211\)</span> ✓.</p>
+<p><em>Caso zig-zag:</em> la misma cuenta, con la caja aplicada a <span class="math inline">\(s'(y)\)</span> y <span class="math inline">\(s'(z)\)</span>, da <span class="math inline">\(\hat c\le2\big(r'(x)-r(x)\big)\le3\big(r'(x)-r(x)\big)\)</span> (Problem Set, ej. 10). <em>Caso zig:</em> una sola rotación cambia solo <span class="math inline">\(x\)</span> e <span class="math inline">\(y\)</span>, y como <span class="math inline">\(r'(x)=r(y)\)</span> y <span class="math inline">\(r'(y)\le r'(x)\)</span>, queda <span class="math inline">\(\hat c=1+r'(y)-r(x)\le1+r'(x)-r(x)\le3\big(r'(x)-r(x)\big)+1\)</span> (la última porque <span class="math inline">\(r'(x)-r(x)\ge0\)</span>); ese <span class="math inline">\(+1\)</span> es el del lema, y aparece a lo más una vez.</p>
+<p><em>La suma se telescopa.</em> Ahora junto los pasos de un splay completo.</p>
+<p><strong>Paso 1. Pongo nombre a los rangos de <span class="math inline">\(x\)</span>.</strong> Sea <span class="math inline">\(r_j\)</span> el valor de <span class="math inline">\(r(x)\)</span> después del paso <span class="math inline">\(j\)</span> del splay, con <span class="math inline">\(r_0=r(x)\)</span> al inicio. Al final <span class="math inline">\(x\)</span> es la raíz con todos los nodos, así que el último es <span class="math inline">\(r_k=r(t)\)</span>.</p>
+<p><strong>Paso 2. Sumo las cotas de los <span class="math inline">\(k\)</span> pasos.</strong> Cada paso da <span class="math inline">\(\le3(r_j-r_{j-1})\)</span>, más 1 si es el zig: <span class="math display">\[\sum_{j=1}^{k}\hat c_j\le\sum_{j=1}^{k}3\big(r_j-r_{j-1}\big)+1\]</span></p>
+<p><strong>Paso 3. La suma es telescópica</strong> (L00 §7.6): cada <span class="math inline">\(r_j\)</span> intermedio aparece una vez con <span class="math inline">\(+\)</span> y una con <span class="math inline">\(-\)</span>: <span class="math display">\[\sum_{j=1}^{k}\hat c_j\le3\big(r_k-r_0\big)+1=3\big(r(t)-r(x)\big)+1\]</span></p>
+<p><strong>Paso 4. Acoto con <span class="math inline">\(n\)</span>.</strong> <span class="math inline">\(r(t)=\lg n\)</span> y <span class="math inline">\(r(x)\ge0\)</span>, así que el splay cuesta <span class="math inline">\(\le3\lg n+1\)</span> amortizado. En el ejemplo, <span class="math inline">\(3\lg7+1\approx9.42\)</span>, y el costo amortizado fue <span class="math inline">\(2.09\)</span> ✓. <span class="math inline">\(\blacksquare\)</span></p>
+<h4 id="qué-significa">Qué significa</h4>
+<blockquote>
+<p><strong>Teorema 7.</strong> En un splay tree de <span class="math inline">\(n\)</span> claves, cualquier secuencia de <span class="math inline">\(m\)</span> accesos cuesta <span class="math inline">\(O\big((m+n)\lg n\big)\)</span>.</p>
+</blockquote>
+<p>El trabajo real de un acceso es bajar y subir: rotaciones <span class="math inline">\(+1\)</span>; ese <span class="math inline">\(+1\)</span> suma <span class="math inline">\(m\)</span> al total y no cambia la <span class="math inline">\(O\)</span>. Se cierra como en L01 §6.4(c), paso 2: <span class="math inline">\(\sum c_i=\sum\hat c_i+\Phi_0-\Phi_m\)</span>. Sabemos que <span class="math inline">\(\Phi_m\ge0\)</span>. La diferencia con la pila de L01 es que aquí el árbol inicial puede ser cualquiera, así que <span class="math inline">\(\Phi_0\)</span> no es 0: la alcancía empieza con monedas que nadie depositó. Pero cada uno de los <span class="math inline">\(n\)</span> rangos es <span class="math inline">\(\le\lg n\)</span>, así que <span class="math inline">\(\Phi_0\le n\lg n\)</span>: <span class="math display">\[\sum_{i=1}^{m}c_i\le m\,(3\lg n+1)+n\lg n=O\big((m+n)\lg n\big).\]</span></p>
+<p>Insertar (como en un BST, y luego splay del nodo nuevo) y borrar también cuestan <span class="math inline">\(O(\lg n)\)</span> amortizado (Sleator y Tarjan, 1985).</p>
+<ul>
+<li><strong>Más que balanceado.</strong> Sleator y Tarjan demuestran más (<em>optimalidad estática</em> si cada clave se accede al menos una vez, y <em>working set</em>: lo usado hace poco es barato); que sea óptimo contra <strong>cualquier</strong> BST dinámico sigue abierto.</li>
+<li><strong>El precio: leer modifica el árbol.</strong> Una búsqueda hace rotaciones. Es el problema de L11 §6 (“<code>find</code> muta”): en C++ <code>find</code> no puede ser <code>const</code> (salvo con <code>mutable</code>, con la misma carrera de datos), y en Rust <code>get</code> pide <code>&amp;mut self</code>, así que dos hilos no pueden leer a la vez sin un candado. Además, un acceso individual puede costar <span class="math inline">\(\Theta(n)\)</span> (el del ejemplo hizo <span class="math inline">\(n-1\)</span> rotaciones), lo que lo descarta en tiempo real.</li>
+</ul>
 <hr/>
 <h2 id="otras-aumentaciones">5. Otras aumentaciones</h2>
 <p>El método es siempre el mismo: <strong>¿qué resumen del subárbol responde la pregunta, y se puede calcular desde los hijos?</strong></p>
@@ -683,12 +804,18 @@ Respuestas
 <li>Implementa conteo de inversiones con tu <code>OrderStatSet</code> y verifica contra el conteo de L05 §2 en entradas aleatorias.</li>
 <li>Convierte tu treap (o AVL) en un <strong>árbol implícito</strong> que represente una secuencia (L02) con <code>insert(i, x)</code>, <code>erase(i)</code> y <code>get(i)</code> en <span class="math inline">\(O(\lg n)\)</span>, usando <code>size</code> como índice en lugar de la clave.</li>
 </ol>
+<p><strong>Teoría (splay trees, §4.3)</strong></p>
+<ol start="10" type="1">
+<li>Demuestra el caso <strong>zig-zag</strong> del Lema 6: si <span class="math inline">\(x\)</span> es hijo derecho de <span class="math inline">\(y\)</span> e <span class="math inline">\(y\)</span> es hijo izquierdo de <span class="math inline">\(z\)</span>, el paso zig-zag tiene costo amortizado <span class="math inline">\(\hat c\le2\big(r'(x)-r(x)\big)\)</span>, y por lo tanto <span class="math inline">\(\le3\big(r'(x)-r(x)\big)\)</span>. Sigue los pasos del caso zig-zig y usa el Lema 5. Compruébalo con el árbol <span class="math inline">\(3\to1\to2\)</span> (<span class="math inline">\(1\)</span> hijo izquierdo de <span class="math inline">\(3\)</span>, <span class="math inline">\(2\)</span> hijo derecho de <span class="math inline">\(1\)</span>) y <code>splay(2)</code>.</li>
+</ol>
 <hr/>
 <h2 id="referencias">Referencias</h2>
 <ul>
 <li>CLRS, <em>Introduction to Algorithms</em>, 4ª ed.: Cap. 17 (aumentación; 17.1 estadísticos de orden, 17.2 teorema, 17.3 árboles de intervalos).</li>
 <li>MIT 6.046 (Spring 2015), Lecture 3 (<em>Treaps</em>) y Recitation (<em>Augmentation</em>).</li>
 <li>Seidel, R. y Aragon, C. R. (1996). <em>Randomized search trees</em>. Algorithmica 16.</li>
+<li>Sleator, D. D. y Tarjan, R. E. (1985). <em>Self-adjusting binary search trees</em>. Journal of the ACM 32(3), 652–686 (splay trees, lema de acceso, optimalidad estática).</li>
+<li>Stanford CS 166 (<em>Data Structures</em>), clases de splay trees (potencial con <span class="math inline">\(r(v)=\lg s(v)\)</span> y lema de acceso).</li>
 <li>Sedgewick, R. y Wayne, K. <em>Algorithms</em>, 4ª ed., §3.3 (BST con <code>size</code>, <code>rank</code> y <code>select</code>).</li>
 </ul>
 </main><footer>algolib · Estructuras de Datos y Algoritmos. Fuente: <code>notas/L08-arboles-aumentados.md</code>. Regenerar con <code>make html</code>.</footer><script>{

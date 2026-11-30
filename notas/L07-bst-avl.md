@@ -377,6 +377,133 @@ En Rust el estilo 2 es la forma natural: la función es **dueña** del subárbol
 
 Rust eligió un **B-árbol** para su `BTreeMap` y no un árbol binario: cada nodo guarda hasta 11 claves contiguas, así que una búsqueda toca $\log_{12} n$ nodos y cada nodo cabe en pocas líneas de caché (L02 §5.4). C++ eligió rojinegro porque el estándar exige que las referencias a elementos de `std::map` nunca se invaliden, y en un B-árbol las claves se mueven dentro de los nodos.
 
+### 6.1 B-árboles: muchas claves por nodo
+
+**Para qué sirve.** En un árbol binario cada nivel es un nodo en otra parte del heap, y bajar un nivel es probablemente un fallo de caché (~100 ns; L02 §5.4, L03 §7). Con $n = 10^6$ claves, un AVL tiene hasta 28 niveles (Teorema 3) y ni el árbol perfecto baja de $\lceil\lg(10^6+1)\rceil = 20$: una búsqueda paga de 20 a 28 fallos. Si de todos modos pagamos un fallo por nodo, que cada nodo traiga **muchas** claves contiguas: el árbol queda mucho más bajo, y buscar entre 11 claves seguidas de un arreglo cuesta unos pocos nanosegundos. Esa es la idea de Bayer y McCreight (1972), pensada para el disco, donde un fallo cuesta milisegundos en vez de nanosegundos.
+
+**Definición** (con el **grado mínimo** $t \ge 2$ de CLRS). Un B-árbol cumple:
+
+1. Cada nodo guarda sus claves en orden, $k_1 < k_2 < \dots < k_m$, en un arreglo contiguo.
+2. Un nodo interno con $m$ claves tiene $m+1$ hijos, y las claves del hijo que está entre $k_i$ y $k_{i+1}$ son mayores que $k_i$ y menores que $k_{i+1}$ (con $k_0 = -\infty$ y $k_{m+1} = +\infty$, para cubrir el primer y el último hijo). Es el invariante BST con $m$ separadores en vez de uno.
+3. Todo nodo salvo la raíz tiene entre $t-1$ y $2t-1$ claves. La raíz tiene entre $1$ y $2t-1$ (si el árbol no está vacío). Un nodo con $2t-1$ claves está **lleno**.
+4. Todas las hojas están a la misma profundidad $h$.
+
+Aquí $h$ cuenta **aristas** de la raíz a una hoja, como en CLRS: la raíz sola tiene $h = 0$, y una búsqueda visita $h+1$ nodos. (En §2.2 contamos nodos; en esta sección contamos aristas.) Con $t = 2$ cada nodo tiene 1, 2 o 3 claves y 2, 3 o 4 hijos: es el **árbol 2-3-4**. El `BTreeMap` de Rust usa $t = 6$: en su código (`library/alloc/src/collections/btree/node.rs`) la constante `B = 6` es nuestra $t$, y `CAPACITY = 2 * B - 1 = 11` es el máximo de claves por nodo.
+
+**Búsqueda.** En el nodo actual busco la primera clave $\ge k$ (recorriendo el arreglo, o con búsqueda binaria). Si es $k$, terminé. Si no, bajo al hijo que está justo a su izquierda (o al último hijo, si todas son menores que $k$). Si el nodo es hoja, $k$ no está. Visito $h+1$ nodos.
+
+**Inserción: dividir al bajar.** La clave nueva siempre entra en una hoja. El problema es que la hoja puede estar llena. CLRS lo resuelve con una sola pasada hacia abajo que mantiene este invariante:
+$$\boxed{\,\text{el nodo en el que estoy no está lleno}\,}$$
+
+- **Dividir un hijo lleno** $y$ (con $2t-1$ claves): su clave de en medio, la $t$-ésima, sube al padre, y $y$ se parte en dos nodos de $t-1$ claves cada uno. El padre tiene lugar para la clave que sube **por el invariante**.
+- **Al empezar**, si la raíz está llena, creo una raíz nueva vacía encima de ella y la divido. Es el **único** momento en que el árbol crece en altura, y crece por arriba: todas las hojas bajan un nivel a la vez, así que siguen a la misma profundidad.
+- **Al bajar**, antes de entrar a un hijo lleno, lo divido. Al llegar a la hoja, que no está llena, meto la clave en su lugar del arreglo.
+
+Como nunca entro a un nodo lleno, una división nunca obliga a dividir al padre: no hay que volver a subir.
+
+**Ejemplo con $t = 2$** (árbol 2-3-4, a lo más 3 claves por nodo). Inserto las claves 1, 2, …, 10 **en orden**, el peor caso del BST de §2.3. Solo dibujo los pasos en los que hay división:
+
+```
+tras 1, 2, 3:   [1 2 3]                      la raíz está llena
+
+insertar 4:       [2]                        divido la raíz: el 2 sube
+                 /   \
+              [1]     [3 4]
+
+insertar 6:      [2 4]                       antes de entrar a [3 4 5] (lleno),
+                /  |  \                      lo divido: el 4 sube
+             [1]  [3]  [5 6]
+
+insertar 8:     [2 4 6]                      divido [5 6 7]: el 6 sube
+               /  |  |  \
+            [1]  [3] [5] [7 8]
+
+insertar 9:         [4]                      la raíz [2 4 6] está llena: la divido
+                  /     \                    ANTES de bajar, aunque la hoja [7 8]
+               [2]       [6]                 tenga lugar
+              /   \     /   \
+            [1]   [3] [5]   [7 8 9]
+
+insertar 10:        [4]                      divido [7 8 9]: el 8 sube
+                  /     \
+               [2]       [6 8]
+              /   \     /  |  \
+            [1]   [3] [5] [7] [9 10]
+```
+
+Con 10 claves en orden, el BST de §2.3 visitaría hasta 10 nodos en una búsqueda; el 2-3-4, 3 ($h = 2$), y todas sus hojas están a profundidad 2.
+
+**Borrado.** Es el espejo de la inserción: al bajar se garantiza que cada nodo visitado tenga al menos $t$ claves, pidiendo una clave prestada a un hermano (a través del padre) o fusionando dos hermanos con la clave del padre que los separa. Si la raíz se queda sin claves, desaparece y la altura baja en 1 (CLRS §18.3).
+
+### 6.2 La altura de un B-árbol
+
+> **Teorema 5.** Un B-árbol con $n \ge 1$ claves y grado mínimo $t \ge 2$ tiene altura $h \le \log_t\dfrac{n+1}{2}$.
+
+La idea es la misma que con el AVL (§4.2): contar el **mínimo** de claves que puede tener un árbol de altura $h$. Lo único que uso es la definición:
+$$\boxed{\begin{aligned}&\text{raíz} \ge 1 \text{ clave};\ \text{otros nodos} \ge t-1 \text{ claves};\\&\qquad\text{hojas a profundidad } h\end{aligned}}$$
+
+**Paso 1. Pruebo con números chicos.** Con $t = 3$ y $h = 2$, el árbol más flaco tiene 1 clave en la raíz y 2 claves en cada otro nodo: 1 raíz, 2 nodos abajo y 6 hojas, en total $n = 1 + 2\cdot2 + 6\cdot2 = 17$. La cota da $\log_3\frac{18}{2} = \log_3 9 = 2$ ✓, justo. El ejemplo de §6.1 tiene $t = 2$, $n = 10$ y $h = 2$: la cota da $\log_2 5.5 \approx 2.46 \ge 2$ ✓.
+
+**Paso 2. Cuento los nodos de cada nivel.** La raíz tiene al menos 1 clave, así que al menos 2 hijos. Cada nodo interno que no es la raíz tiene al menos $t-1$ claves, así que al menos $t$ hijos: cada nivel multiplica por $t$. Como todas las hojas están a profundidad $h$, todo nodo de profundidad menor que $h$ es interno y tiene esos hijos:
+$$\text{nodos a profundidad } i \;\ge\; 2t^{\,i-1}\qquad (1 \le i \le h)$$
+
+**Paso 3. Cuento las claves.** La raíz aporta al menos 1, y cada nodo de la profundidad $i$ aporta al menos $t-1$. Escribo un sumando por profundidad, de la 1 a la $h$:
+$$n \;\ge\; 1 + (t-1)\big(2 + 2t + 2t^{2} + \dots + 2t^{\,h-1}\big)$$
+
+**Paso 4. Saco el 2 de factor común.** Todos los sumandos del paréntesis tienen un 2:
+$$n \;\ge\; 1 + 2(t-1)\big(1 + t + t^{2} + \dots + t^{\,h-1}\big)$$
+El paréntesis es letra por letra la $S$ de L00 §7.3, con $r = t$ y $k = h-1$.
+
+**Paso 5. Uso la suma geométrica** (L00 §7.3; vale porque $t \ne 1$):
+$$n \;\ge\; 1 + 2(t-1)\cdot\frac{t^{h}-1}{t-1}$$
+
+**Paso 6. Cancelo $t-1$.** Está arriba y abajo, y no es cero porque $t \ge 2$:
+$$n \;\ge\; 1 + 2(t^{h}-1)$$
+
+**Paso 7. Reparto el 2 y simplifico.** Por la distributiva, $2(t^h-1) = 2t^h - 2$, y $1 - 2 = -1$:
+$$n \;\ge\; 2t^{h} - 1$$
+
+**Paso 8. Despejo $t^h$.** Sumo 1 a los dos lados y divido entre 2; como $2 > 0$, la desigualdad no se voltea:
+$$t^{h} \;\le\; \frac{n+1}{2}$$
+
+**Paso 9. Tomo $\log_t$ de los dos lados.** Como $t > 1$, $\log_t$ es creciente y conserva el sentido. Y $\log_t t^h = h$:
+$$h \;\le\; \log_t\frac{n+1}{2}$$
+
+**Paso 10. Compruebo con el árbol flaco del paso 1** ($t = 3$, $h = 2$, $n = 17$). El paso 3 da $1 + 2\cdot(2 + 6) = 17$; el paso 4, $1 + 4\cdot(1 + 3) = 17$; el paso 5, $1 + 4\cdot\frac{8}{2} = 17$; el paso 6, $1 + 2\cdot8 = 17$; el paso 7, $2\cdot9 - 1 = 17$; el paso 8, $9 \le 9$; el paso 9, $2 \le 2$ ✓. $\blacksquare$
+
+**Con números.** Para $n = 10^6$, "nodos visitados" es $h+1$ en el B-árbol y la altura de §2.2 en el AVL; cada uno es, aproximadamente, un fallo de caché:
+
+| Árbol | Cota de la altura | Nodos visitados (a lo más) |
+|---|---|---|
+| AVL (Teorema 3) | $h \le 28$ (nodos) | 28 |
+| 2-3-4 ($t = 2$) | $\log_2 500000.5 \approx 18.93$, así que $h \le 18$ | 19 |
+| `BTreeMap` ($t = 6$) | $\log_6 500000.5 \approx 7.32$, así que $h \le 7$ | 8 |
+| nodo de una página de disco ($t = 64$) | $\log_{64} 500000.5 \approx 3.16$, así que $h \le 3$ | 4 |
+
+El precio está dentro de cada nodo: con búsqueda lineal se hacen hasta $2t-1$ comparaciones por nodo, $O(t\log_t n)$ en total; con búsqueda binaria dentro del nodo, $O(\lg t \cdot \log_t n) = O(\lg n)$, lo mismo que un árbol binario. Las comparaciones se hacen sobre memoria que ya está en caché. Por eso las bases de datos y los sistemas de archivos usan B-árboles (casi siempre la variante B+, con todas las claves en las hojas) con nodos del tamaño de una página de disco.
+
+### 6.3 Árboles 2-3-4 y rojinegros
+
+Un rojinegro (tabla de §6; ejercicio 3 del Problem Set) **es** un árbol 2-3-4 dibujado con nodos binarios. La traducción, nodo por nodo:
+
+- un nodo con 1 clave es un nodo **negro**;
+- un nodo con 2 claves es un nodo negro con un hijo **rojo** (la otra clave);
+- un nodo con 3 claves es la clave de en medio, negra, con las otras dos como hijos rojos.
+
+Un negro junto con sus hijos rojos **es** un nodo 2-3-4. Las reglas del rojinegro salen solas: un rojo vive dentro de un nodo 2-3-4, así que sus hijos son raíces de otros nodos, negras (no hay dos rojos seguidos); y cada camino de la raíz a un hijo nulo cruza un negro por nivel del 2-3-4, y todas las hojas del 2-3-4 están a la misma profundidad (mismo número de negros). Con el árbol final del ejemplo de §6.1, que tiene $h = 2$, cada camino cruza $h + 1 = 3$ negros:
+
+```
+              4                  ( ) = rojo; los demás son negros
+           /     \
+          2       8              [6 8]  =  8 negro con 6 rojo
+         / \     / \             [9 10] = 10 negro con 9 rojo
+        1   3  (6)  10
+               / \   /
+              5   7 (9)
+```
+
+Las operaciones también se corresponden: dividir un nodo lleno del 2-3-4 es un **cambio de color** (el negro de en medio se vuelve rojo y se une a su padre; sus dos hijos rojos se vuelven negros), y las rotaciones del rojinegro solo eligen cuál de las claves de un nodo 2-3-4 es la negra. La cota $h \le 2\lg(n+1)$ del ejercicio 3 dice lo mismo: los negros de un camino son los niveles del 2-3-4, y los rojos a lo más duplican la longitud. Sedgewick (2008) exige además que el hijo rojo de un nodo de 2 claves cuelgue siempre a la izquierda (*left-leaning*): así cada 2-3-4 tiene un único rojinegro, y el código de inserción se reduce a unas pocas líneas.
+
 ---
 
 ## 7. Resumen de paradigmas en este lab
@@ -445,11 +572,19 @@ Rust eligió un **B-árbol** para su `BTreeMap` y no un árbol binario: cada nod
 8. Implementa un **treap** (BST por clave + heap por prioridad aleatoria) con `split` y `merge`, y compara su altura promedio con la del AVL.
 9. Escribe un verificador `check_invariants()` que recorra el árbol y verifique BST, AVL y alturas cacheadas, y úsalo en el test aleatorio después de cada operación.
 
+**B-árboles (teoría)**
+
+10. (a) Demuestra que un B-árbol de grado mínimo $t$ y altura $h$ tiene a lo más $(2t)^{h+1}-1$ claves, y concluye que $h \ge \log_{2t}(n+1) - 1$. (b) Con $n = 10^6$ y $t = 6$ (el `BTreeMap` de Rust), junta esta cota con el Teorema 5: ¿entre cuántos y cuántos nodos visita una búsqueda que llega hasta una hoja? (c) Traduce a rojinegro el árbol 2-3-4 que queda al insertar 1, 2, …, 7 en orden con $t = 2$ (sigue el ejemplo de §6.1), verifica las tres reglas del ejercicio 3 y cuenta los negros de cada camino.
+
 ---
 
 ## Referencias
-- CLRS, *Introduction to Algorithms*, 4ª ed.: Cap. 12 (BST; §12.4 altura de BST aleatorios), Cap. 13 (rojinegros).
+- CLRS, *Introduction to Algorithms*, 4ª ed.: Cap. 12 (BST; §12.4 altura de BST aleatorios), Cap. 13 (rojinegros), Cap. 18 (B-árboles).
 - MIT 6.006 (Spring 2020), Lectures 6–7: *Binary Trees* y *AVL Trees*.
 - Adelson-Velsky, G. M. y Landis, E. M. (1962). *An algorithm for the organization of information*. Soviet Math. Doklady 3.
 - Knuth, D. E. *The Art of Computer Programming*, Vol. 3, §6.2.3 (árboles balanceados; la cota $1.4405\lg(n+2) - 0.3277$).
 - Devroye, L. (1986). *A note on the height of binary search trees*. JACM 33(3).
+- Bayer, R. y McCreight, E. (1972). *Organization and maintenance of large ordered indexes*. Acta Informatica 1(3).
+- Knuth, D. E. *The Art of Computer Programming*, Vol. 3, §6.2.4 (árboles de búsqueda de varias vías; B-árboles).
+- Stanford CS 166 (*Data Structures*), lecciones *Balanced Trees* (B-árboles, árboles 2-3-4 y su correspondencia con los rojinegros).
+- Sedgewick, R. (2008). *Left-leaning Red-Black Trees*.

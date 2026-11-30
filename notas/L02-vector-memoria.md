@@ -692,6 +692,131 @@ La solución robusta a la memoria desperdiciada es la contracción a $m/2$ cuand
 
 El modelo RAM cobra igual cada acceso. El hardware no: un acceso a memoria principal cuesta del orden de 100 ns; uno a caché L1, alrededor de 1 ns. Los procesadores traen memoria en **líneas** de 64 bytes y adivinan accesos secuenciales. Un recorrido de un arreglo contiguo aprovecha ambas cosas; uno de una lista ligada (L03), cuyos nodos están dispersos, no. Es habitual que recorrer un `Vec<i64>` sea un orden de magnitud más rápido que recorrer una lista con el mismo número de elementos, aunque ambos sean $\Theta(n)$. El modelo asintótico es correcto, pero esconde constantes que a veces deciden.
 
+### 5.5 Cómo encuentra `malloc` el espacio: primer ajuste y sistema de compañeros
+
+Cada vez que el vector crece, pide al asignador (`malloc`, `std::allocator`, `std::alloc`) un bloque nuevo y, después de reubicar, le devuelve el viejo. Con $N=100$ `push_back` desde vacío son 8 reservas (§5.1) y 7 liberaciones: el bloque de capacidad 128 sigue en uso. Esta sección mira el otro lado de la llamada: ¿cómo decide el asignador **dónde** queda cada bloque? Es el tema de Knuth, TAOCP Vol. 1, §2.5.
+
+**El problema.** El asignador administra una franja de memoria. Unos tramos están en uso y otros libres; los libres forman la **lista libre** (*free list*): cada hueco con su dirección y su tamaño. Hay dos formas de desperdiciar memoria:
+
+- **Fragmentación externa:** el total libre alcanza, pero ningún hueco por sí solo es bastante grande.
+- **Fragmentación interna:** el asignador entrega un bloque más grande que lo pedido, y el sobrante queda inútil dentro del bloque.
+
+**Primer ajuste** (*first fit*). Recorro la lista libre en orden de dirección y tomo el **primer** hueco de tamaño $\ge n$. Entrego el principio del hueco y el resto se queda en la lista. *Ejemplo:* una memoria de 32 unidades con $[8,12)$ y $[16,20)$ en uso. Escribo cada hueco como (dirección, tamaño):
+
+| Petición | Recorrido | Entrega | Lista libre después |
+|---|---|---|---|
+| inicio | — | — | (0, 8), (12, 4), (20, 12) |
+| `malloc(4)` | (0, 8) alcanza | $[0,4)$ | (4, 4), (12, 4), (20, 12) |
+| `malloc(6)` | (4, 4) no, (12, 4) no, (20, 12) sí | $[20,26)$ | (4, 4), (12, 4), (26, 6) |
+| `malloc(7)` | ningún hueco alcanza | falla | (4, 4), (12, 4), (26, 6) |
+
+Al final hay $4+4+6=14$ unidades libres, el doble de las 7 pedidas, y aun así `malloc(7)` falla: el hueco más grande mide 6. Eso es fragmentación externa. Para combatirla, al liberar un bloque el asignador lo **junta** (*coalesce*) con los huecos vecinos; con primer ajuste, encontrar a los vecinos exige recorrer la lista o guardar marcas en los bordes de cada bloque (*boundary tags*, Knuth §2.5).
+
+**Sistema de compañeros** (*buddy system*, Knowlton 1965). Impone una regla que hace barato juntar:
+
+- La memoria mide $2^M$ unidades y empieza en la dirección 0.
+- Todo bloque mide $2^k$ para algún $k$ y empieza en un múltiplo de $2^k$. Hay una lista libre por cada $k$.
+- **Reservar $n$:** redondeo a la menor potencia $2^k\ge n$. Si no hay un bloque libre de tamaño $2^k$, tomo uno libre más grande y lo parto a la mitad las veces necesarias; cada mitad es el **compañero** (*buddy*) de la otra.
+- **Liberar:** si el compañero está libre y entero (del mismo tamaño), los junto en un bloque de $2^{k+1}$ y repito con ese bloque.
+
+Lo notable es que el compañero se encuentra sin buscar. El bloque de tamaño $2^k$ en la dirección $a$ tiene su compañero en
+$$\text{compañero}_k(a)=a\oplus2^k,$$
+donde $\oplus$ es el XOR bit a bit (`^` en C, C++ y Rust): voltea el bit $k$ de $a$ y deja los demás.
+
+*Ejemplo con 16 unidades* ($M=4$):
+
+| Operación | Qué hace | Libres después (dirección, tamaño) |
+|---|---|---|
+| inicio | — | (0, 16) |
+| `p = malloc(3)` | redondea a 4; parte 16 en 8+8 y 8 en 4+4; entrega $[0,4)$ | (4, 4), (8, 8) |
+| `q = malloc(2)` | no hay libre de 2; parte (4, 4) en 2+2; entrega $[4,6)$ | (6, 2), (8, 8) |
+| `free(p)` | compañero $0\oplus4=4$; el bloque (4, 4) no está entero, la mitad es de `q`: no junta | (0, 4), (6, 2), (8, 8) |
+| `free(q)` | $4\oplus2=6$ libre: junta en (4, 4); $4\oplus4=0$ libre: junta en (0, 8); $0\oplus8=8$ libre: junta en (0, 16) | (0, 16) |
+
+`malloc(3)` recibió 4 unidades: una se desperdicia (fragmentación interna). Nunca es más de la mitad del bloque: si pido $n$ con $2^{k-1}<n\le2^k$, el sobrante $2^k-n$ es menor que $2^k-2^{k-1}=2^{k-1}$. *Con $n=5$:* bloque de 8, sobran $3<4$ ✓.
+
+> **Proposición (el compañero es un XOR).** En el sistema de compañeros vale el invariante "todo bloque de tamaño $2^j$ empieza en un múltiplo de $2^j$". Sea $a$ la dirección de un bloque de tamaño $2^k$. Su compañero está en $a\oplus2^k$, y el bloque que forman juntos empieza en $a$ con el bit $k$ apagado.
+
+*Demostración.* Uso el invariante dos veces: con $j=k$ para el bloque, y con $j=k+1$ para su padre $p$, el bloque de tamaño $2^{k+1}$ que se partió para crearlo:
+$$\boxed{\,a=q\cdot2^k,\ q\ \text{entero}\,}\qquad\boxed{\,p\ \text{es múltiplo de}\ 2^{k+1}\,}$$
+
+**Paso 1. Veo dónde puede empezar el padre.** El bloque es una de las dos mitades de $p$. Si es la izquierda, $p$ empieza en $a$; si es la derecha, empieza $2^k$ antes:
+$$p=a\quad\text{o}\quad p=a-2^k$$
+De los dos candidatos, el padre es el que sea múltiplo de $2^{k+1}$ (segunda caja).
+
+**Paso 2. Caso $q$ par, $q=2r$.** Sustituyo en la primera caja y junto las potencias, $2\cdot2^k=2^{k+1}$: $a=r\cdot2^{k+1}$ sí es múltiplo de $2^{k+1}$. El otro candidato no lo es, porque $2r-1$ es impar:
+$$a-2^k=(2r-1)\cdot2^k$$
+Entonces $p=a$: el bloque es la mitad izquierda, su compañero está en $a+2^k$ y la unión empieza en $a$.
+
+**Paso 3. Caso $q$ impar, $q=2r+1$.** Ahora $a=(2r+1)\cdot2^k$ no es múltiplo de $2^{k+1}$, porque $2r+1$ es impar. El otro candidato sí lo es; uso la distributiva:
+$$a-2^k=2r\cdot2^k=r\cdot2^{k+1}$$
+Entonces $p=a-2^k$: el bloque es la mitad derecha, su compañero está en $a-2^k$ y la unión empieza en $a-2^k$.
+
+**Paso 4. Traduzco a bits.** Multiplicar por $2^k$ corre los bits de $q$ $k$ lugares a la izquierda (como multiplicar por 1000 agrega tres ceros en decimal), así que el bit $k$ de $a$ es el último bit de $q$: 0 si $q$ es par, 1 si es impar. $a\oplus2^k$ voltea solo ese bit: prenderlo suma $2^k$ y apagarlo resta $2^k$, que es lo de los pasos 2 y 3:
+$$a\oplus2^k=\begin{cases}a+2^k & q\ \text{par}\\ a-2^k & q\ \text{impar}\end{cases}$$
+La unión empieza en $a$ (bit $k$ ya apagado) o en $a-2^k$ (bit $k$ apagado al restar): en los dos casos, $a$ con el bit $k$ apagado.
+
+**Paso 5. Compruebo con el ejemplo.** Con $a=4$, $k=1$: $q=2$ es par, el compañero está en $4+2=6$, y en binario $0100\oplus0010=0110$, que es 6 ✓; la unión empieza en 4. Con $a=4$, $k=2$: $q=1$ es impar, el compañero está en $4-4=0$, y $0100\oplus0100=0000$ ✓; la unión empieza en 0, que es 4 con el bit 2 apagado ✓. $\blacksquare$
+
+El programa calcula los compañeros del ejemplo y el inicio del bloque padre (la unión):
+
+::: {.tabs}
+```c
+#include <stdio.h>
+
+/* Compañero del bloque de tamaño 2^k en la dirección a: voltea el bit k. */
+static unsigned buddy(unsigned a, unsigned k) { return a ^ (1u << k); }
+
+int main(void) {
+    const unsigned casos[][2] = {{0, 2}, {4, 1}, {6, 1}, {4, 2}, {0, 3}};
+    for (int i = 0; i < 5; i++) {
+        unsigned a = casos[i][0], k = casos[i][1];
+        printf("bloque %2u, tamaño %u: compañero %2u, padre %2u\n",
+               a, 1u << k, buddy(a, k), a & ~(1u << k));
+    }
+    return 0;
+}
+```
+
+```cpp
+#include <cstdio>
+
+// Compañero del bloque de tamaño 2^k en la dirección a: voltea el bit k.
+unsigned buddy(unsigned a, unsigned k) { return a ^ (1u << k); }
+
+int main() {
+    const unsigned casos[][2] = {{0, 2}, {4, 1}, {6, 1}, {4, 2}, {0, 3}};
+    for (const auto& c : casos) {
+        unsigned a = c[0], k = c[1];
+        std::printf("bloque %2u, tamaño %u: compañero %2u, padre %2u\n",
+                    a, 1u << k, buddy(a, k), a & ~(1u << k));
+    }
+}
+```
+
+```rust
+// Compañero del bloque de tamaño 2^k en la dirección a: voltea el bit k.
+fn buddy(a: u32, k: u32) -> u32 { a ^ (1 << k) }
+
+fn main() {
+    for (a, k) in [(0u32, 2u32), (4, 1), (6, 1), (4, 2), (0, 3)] {
+        println!("bloque {:2}, tamaño {}: compañero {:2}, padre {:2}",
+                 a, 1u32 << k, buddy(a, k), a & !(1u32 << k));
+    }
+}
+```
+:::
+
+```{.text .salida}
+bloque  0, tamaño 4: compañero  4, padre  0
+bloque  4, tamaño 2: compañero  6, padre  4
+bloque  6, tamaño 2: compañero  4, padre  4
+bloque  4, tamaño 4: compañero  0, padre  0
+bloque  0, tamaño 8: compañero  8, padre  0
+```
+
+**De vuelta al vector.** Con duplicación, las capacidades son $1,2,4,\dots$: justo las potencias de 2 que le gustan al sistema de compañeros. Si además $s(T)$ es potencia de 2 (8 bytes para `i64` o `double`), el bloque de capacidad $2^j$ mide $2^{j+3}$ bytes y no hay fragmentación interna. Con el `struct A` de §3.1 ($s=12$), capacidad 4 pide 48 bytes y recibe 64: sobran 16, menos de la mitad ✓. (Los asignadores reales agregan unos bytes de cabecera a cada bloque, y eso puede romper el redondeo exacto.) El núcleo de Linux reparte la memoria física con un sistema de compañeros; los `malloc` de uso general combinan otras ideas, como listas separadas por clase de tamaño. El ejercicio 10 mira el lado malo de duplicar: los bloques que el vector va liberando nunca alcanzan para la siguiente petición.
+
 ---
 
 ## 6. Memoria reservada no es lo mismo que objeto vivo
@@ -1070,6 +1195,10 @@ Cuando todo pase, corre también `make c-fugas-lab02` (fugas en C) y Miri (§8.4
 8. En C++, agrega iteradores propios (en vez de punteros crudos) que en modo depuración detecten el uso tras invalidación, guardando un "número de generación" que cambia en cada realojamiento.
 9. En Rust, implementa `IntoIterator` por valor (`vector::IntoIter<T>`) con `Drop` correcto si el iterador no se consume completo, y verifícalo con Miri.
 
+**Asignación de memoria (§5.5)**
+
+10. **Los bloques que el vector deja atrás.** Un vector crece por duplicación desde capacidad 1: capacidades $1,2,4,\dots$. Al crecer reserva el bloque nuevo, reubica y solo después libera el viejo (§7.3). Demuestra que, cuando pide el bloque de capacidad $2^{j+1}$, los bloques que ya liberó suman $2^j-1$ elementos: aunque el asignador los hubiera juntado en un solo hueco, el bloque nuevo no cabe ahí. Luego repite la cuenta con factor 1.5 (capacidad nueva $\lceil1.5\,m\rceil$, desde 1) y encuentra la primera petición que **sí** cabría en lo ya liberado.
+
 ---
 
 ## Referencias
@@ -1079,3 +1208,5 @@ Cuando todo pase, corre también `make c-fugas-lab02` (fugas en C) y Miri (§8.4
 - Abrahams, D. (2000). *Exception-Safety in Generic Components*.
 - Stroustrup, B. *The C++ Programming Language*, 4ª ed., §13 (garantías de excepción) y §31.3 (`vector`).
 - Drepper, U. (2007). *What Every Programmer Should Know About Memory* (caché y localidad, §5.4).
+- Knuth, D. E. *The Art of Computer Programming*, Vol. 1, §2.5: *Dynamic Storage Allocation* (primer ajuste y sistema de compañeros, §5.5).
+- Knowlton, K. C. (1965). *A Fast Storage Allocator*. Communications of the ACM 8(10) (origen del sistema de compañeros).

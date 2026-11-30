@@ -646,7 +646,7 @@ una LCS: BDAB</code></pre>
 <tr>
 <td>Una secuencia</td>
 <td>prefijos o sufijos, <span class="math inline">\(O(n)\)</span></td>
-<td>Fibonacci, LIS, cambio de monedas</td>
+<td>Fibonacci, LIS, cambio de monedas, cortar en renglones (§8.1)</td>
 </tr>
 <tr>
 <td>Dos secuencias</td>
@@ -757,6 +757,191 @@ una LCS: BDAB</code></pre>
 <pre class="text salida"><code>bytes: |a| = 4, distancia = 2
 puntos de código: |a| = 3, distancia = 1</code></pre>
 <p>Y aun los puntos de código no son “letras”: “ñ” también puede escribirse como “n” + tilde combinante (2 puntos de código), y un emoji con tono de piel son varios. La unidad que un usuario percibe como una letra es el <strong>grupo de grafemas</strong>, y compararlos exige normalizar (Unicode NFC) y segmentar con una biblioteca. Los tests del lab usan solo ASCII, donde las tres nociones coinciden; la lección es saber que en un producto real no coinciden.</p>
+<h3 id="cortar-un-párrafo-en-renglones">8.1 Cortar un párrafo en renglones</h3>
+<p>Todo programa que muestra texto decide dónde termina cada renglón de un párrafo. Muchos procesadores de palabras lo hacen con un <strong>voraz</strong>: meten en el renglón todas las palabras que quepan y pasan al siguiente. TeX, el programa con el que se escribe casi todo el texto matemático, usa programación dinámica, y por eso sus párrafos se ven más parejos.</p>
+<p><strong>El problema.</strong> Hay <span class="math inline">\(n\)</span> palabras con anchos <span class="math inline">\(w_1, \dots, w_n\)</span> (en columnas) y renglones de ancho <span class="math inline">\(L\)</span>, con <span class="math inline">\(w_k \le L\)</span> para toda <span class="math inline">\(k\)</span>. Entre dos palabras del mismo renglón va un espacio. Si un renglón tiene las palabras <span class="math inline">\(i, \dots, j\)</span>, su <strong>ancho</strong> y su <strong>holgura</strong> (lo que sobra a la derecha) son <span class="math display">\[\text{ancho}(i,j) = w_i + \dots + w_j + (j - i), \qquad h(i,j) = L - \text{ancho}(i,j).\]</span> El renglón cabe si <span class="math inline">\(h(i,j) \ge 0\)</span>. Cada renglón cuesta <span class="math inline">\(h(i,j)^2\)</span>, salvo el último del párrafo, que es gratis (siempre queda corto y no se ve mal). Buscamos los cortes de costo total mínimo. El cuadrado castiga más un renglón muy vacío que dos medio vacíos: holguras <span class="math inline">\(4\)</span> y <span class="math inline">\(4\)</span> cuestan <span class="math inline">\(16 + 16 = 32\)</span>, pero <span class="math inline">\(8\)</span> y <span class="math inline">\(0\)</span> cuestan <span class="math inline">\(64\)</span>.</p>
+<p><strong>Un ejemplo.</strong> “Pedro mira a Margarita” con <span class="math inline">\(L = 10\)</span>; los anchos son <span class="math inline">\(5, 4, 1, 9\)</span>.</p>
+<ul>
+<li><em>Voraz:</em> “Pedro mira” mide <span class="math inline">\(5 + 1 + 4 = 10\)</span> y cabe exacto (holgura 0). La “a” ya no cabe ahí (<span class="math inline">\(10 + 1 + 1 = 12\)</span>) y empieza el segundo renglón; “Margarita” no cabe junto a ella (<span class="math inline">\(1 + 1 + 9 = 11\)</span>), así que la “a” queda sola, con holgura 9. Costo: <span class="math inline">\(0^2 + 9^2 = 81\)</span>.</li>
+<li><em>Mejor:</em> bajar “mira” al segundo renglón. “Pedro” tiene holgura 5 y “mira a” mide 6, holgura 4. Costo: <span class="math inline">\(5^2 + 4^2 = 25 + 16 = 41\)</span>.</li>
+</ul>
+<p>En ambos casos “Margarita” es el último renglón y no cuesta nada. El voraz elige el primer renglón más barato sin mirar lo que deja para los demás. Igual que en el cambio de monedas (§5.3), eso no basta.</p>
+<p><strong>SRTBOT</strong> (sobre sufijos, como en §3):</p>
+<ul>
+<li><strong>S:</strong> <span class="math inline">\(x(i)\)</span> = costo mínimo para escribir las palabras <span class="math inline">\(i, \dots, n\)</span>, para <span class="math inline">\(1 \le i \le n + 1\)</span>.</li>
+<li><strong>R:</strong> el primer renglón tiene las palabras <span class="math inline">\(i, \dots, j\)</span> para alguna <span class="math inline">\(j\)</span> que quepa; se prueban todas: <span class="math display">\[x(i) = \min_{\substack{i \le j \le n \\ h(i,j) \ge 0}} \big(c(i,j) + x(j+1)\big),\]</span> donde <span class="math inline">\(c(i,j)\)</span> es el costo de ese renglón (gratis si es el último): <span class="math display">\[c(i,j) = \begin{cases} 0 &amp; \text{si } j = n,\\ h(i,j)^2 &amp; \text{si } j &lt; n.\end{cases}\]</span> Con <span class="math inline">\(j = i\)</span> siempre cabe (porque <span class="math inline">\(w_i \le L\)</span>), así que el mínimo nunca es vacío.</li>
+<li><strong>T:</strong> <span class="math inline">\(i\)</span> decreciente, de <span class="math inline">\(n\)</span> a <span class="math inline">\(1\)</span>: <span class="math inline">\(x(i)\)</span> usa <span class="math inline">\(x(j+1)\)</span>, con <span class="math inline">\(j + 1 &gt; i\)</span>.</li>
+<li><strong>B:</strong> <span class="math inline">\(x(n+1) = 0\)</span>: sin palabras no hay renglones.</li>
+<li><strong>O:</strong> <span class="math inline">\(x(1)\)</span>. Para obtener los renglones, se guarda en <span class="math inline">\(p(i)\)</span> el <span class="math inline">\(j\)</span> que dio el mínimo.</li>
+<li><strong>T:</strong> <span class="math inline">\(n\)</span> subproblemas con hasta <span class="math inline">\(n\)</span> opciones cada uno, y el ancho se acumula al crecer <span class="math inline">\(j\)</span> (<span class="math inline">\(O(1)\)</span> por opción): <span class="math inline">\(O(n^2)\)</span>. Como un renglón con <span class="math inline">\(k\)</span> palabras mide al menos <span class="math inline">\(2k - 1\)</span> (sin palabras vacías), cabe con <span class="math inline">\(k \le (L+1)/2\)</span> a lo más, y el tiempo baja a <span class="math inline">\(O(nL)\)</span>.</li>
+</ul>
+<p>Es un camino mínimo en un DAG (L10 §3): los vértices son <span class="math inline">\(1, \dots, n+1\)</span> (“el renglón siguiente empieza en la palabra <span class="math inline">\(i\)</span>”) y cada renglón <span class="math inline">\(i..j\)</span> que cabe es una arista <span class="math inline">\(i \to j + 1\)</span> de peso <span class="math inline">\(c(i,j)\)</span>.</p>
+<p><strong>Traza</strong> con “Pedro mira a Margarita” y <span class="math inline">\(L = 10\)</span>:</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+</colgroup>
+<thead>
+<tr>
+<th><span class="math inline">\(i\)</span></th>
+<th>Opciones: renglón <span class="math inline">\(i..j\)</span> (holgura)</th>
+<th><span class="math inline">\(c(i,j) + x(j+1)\)</span></th>
+<th><span class="math inline">\(x(i)\)</span></th>
+<th><span class="math inline">\(p(i)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>base</td>
+<td></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>“Margarita” (último renglón)</td>
+<td><span class="math inline">\(0 + 0 = 0\)</span></td>
+<td><strong>0</strong></td>
+<td>4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>“a” (9)</td>
+<td><span class="math inline">\(81 + 0 = 81\)</span></td>
+<td><strong>81</strong></td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>“mira” (6); “mira a” (4)</td>
+<td><span class="math inline">\(36 + 81 = 117\)</span>; <span class="math inline">\(16 + 0 = 16\)</span></td>
+<td><strong>16</strong></td>
+<td>3</td>
+</tr>
+<tr>
+<td>1</td>
+<td>“Pedro” (5); “Pedro mira” (0)</td>
+<td><span class="math inline">\(25 + 16 = 41\)</span>; <span class="math inline">\(0 + 81 = 81\)</span></td>
+<td><strong>41</strong></td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mira la fila <span class="math inline">\(i = 1\)</span>: la opción “Pedro mira” tiene el primer renglón más barato (0), pero deja <span class="math inline">\(x(3) = 81\)</span>. El voraz solo mira el primer sumando; la PD mira la suma.</p>
+<p><strong>Reconstrucción.</strong> Empiezo en <span class="math inline">\(i = 1\)</span> y salto de renglón en renglón con <span class="math inline">\(p\)</span>: <span class="math inline">\(p(1) = 1\)</span> da “Pedro”; sigo en <span class="math inline">\(i = 2\)</span>, y <span class="math inline">\(p(2) = 3\)</span> da “mira a”; sigo en <span class="math inline">\(i = 4\)</span>, y <span class="math inline">\(p(4) = 4\)</span> da “Margarita”; llego a <span class="math inline">\(i = 5 = n + 1\)</span> y termino.</p>
+<blockquote>
+<p><strong>Lema 5.</strong> La relación de cortar en renglones es correcta.</p>
+</blockquote>
+<p><em>Demostración.</em> Fijo un <span class="math inline">\(i\)</span> con <span class="math inline">\(1 \le i \le n\)</span>.</p>
+<p><strong>Paso 1. Miro el primer renglón de una solución óptima.</strong> Sea <span class="math inline">\(S\)</span> una manera óptima de escribir las palabras <span class="math inline">\(i, \dots, n\)</span>; cuesta <span class="math inline">\(x(i)\)</span>. Su primer renglón empieza en la palabra <span class="math inline">\(i\)</span> y termina en alguna palabra <span class="math inline">\(j\)</span>, y cabe porque <span class="math inline">\(S\)</span> es válida: <span class="math display">\[\text{primer renglón de } S = \text{palabras } i, \dots, j, \qquad h(i,j) \ge 0.\]</span></p>
+<p><strong>Paso 2. Separo el costo en dos partes.</strong> El costo es una suma por renglones. Llamo <span class="math inline">\(S'\)</span> a los renglones de <span class="math inline">\(S\)</span> después del primero: escriben las palabras <span class="math inline">\(j + 1, \dots, n\)</span>, y su último renglón es el último del párrafo, así que se cobra igual que en <span class="math inline">\(S\)</span> (si <span class="math inline">\(j = n\)</span>, <span class="math inline">\(S'\)</span> está vacío y cuesta 0): <span class="math display">\[x(i) = c(i,j) + \text{costo}(S').\]</span></p>
+<p><strong>Paso 3. El resto es óptimo (cortar y pegar).</strong> <span class="math inline">\(S'\)</span> no puede costar menos que <span class="math inline">\(x(j+1)\)</span>, que es el mínimo. Si costara más, la cambio por una manera óptima de escribir <span class="math inline">\(j + 1, \dots, n\)</span>. El primer renglón no cambia, así que obtengo una solución más barata que <span class="math inline">\(S\)</span>, lo cual es imposible porque <span class="math inline">\(S\)</span> es óptima. Entonces <span class="math inline">\(\text{costo}(S') = x(j+1)\)</span>: <span class="math display">\[x(i) = c(i,j) + x(j+1).\]</span></p>
+<p><strong>Paso 4. El mínimo de la relación es exactamente <span class="math inline">\(x(i)\)</span>.</strong> El <span class="math inline">\(j\)</span> del paso 1 es una de las opciones, así que el mínimo es <span class="math inline">\(\le x(i)\)</span>. Y cada opción <span class="math inline">\(j'\)</span> es el costo de una solución válida (el renglón <span class="math inline">\(i..j'\)</span> seguido de una óptima para el resto), así que ninguna es menor que el óptimo: <span class="math display">\[\min_{\substack{i \le j' \le n \\ h(i,j') \ge 0}} \big(c(i,j') + x(j'+1)\big) = x(i).\]</span></p>
+<p>Con el Teorema 2, la tabla calculada en orden topológico da el <span class="math inline">\(x(i)\)</span> correcto para toda <span class="math inline">\(i\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<p>El programa calcula la tabla y sigue los padres para imprimir los renglones (con índices desde 0; las barras marcan el ancho <span class="math inline">\(L = 10\)</span>):</p>
+<div class="tabs"><div aria-label="Lenguaje" class="tablist" role="tablist"><button aria-controls="t3-0" aria-selected="false" data-lang="c" id="t3-0-b" role="tab" tabindex="-1" type="button">C</button><button aria-controls="t3-1" aria-selected="false" data-lang="cpp" id="t3-1-b" role="tab" tabindex="-1" type="button">C++</button><button aria-controls="t3-2" aria-selected="false" data-lang="rust" id="t3-2-b" role="tab" tabindex="-1" type="button">Rust</button></div><div aria-labelledby="t3-0-b" class="panel" data-lang="c" id="t3-0" role="tabpanel"><div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
+<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;string.h&gt;</span></span>
+<span id="cb12-3"><a aria-hidden="true" href="#cb12-3" tabindex="-1"></a></span>
+<span id="cb12-4"><a aria-hidden="true" href="#cb12-4" tabindex="-1"></a><span class="pp">#define N </span><span class="dv">4</span></span>
+<span id="cb12-5"><a aria-hidden="true" href="#cb12-5" tabindex="-1"></a><span class="pp">#define L </span><span class="dv">10</span></span>
+<span id="cb12-6"><a aria-hidden="true" href="#cb12-6" tabindex="-1"></a></span>
+<span id="cb12-7"><a aria-hidden="true" href="#cb12-7" tabindex="-1"></a><span class="dt">static</span> <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>w<span class="op">[</span>N<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="st">"Pedro"</span><span class="op">,</span> <span class="st">"mira"</span><span class="op">,</span> <span class="st">"a"</span><span class="op">,</span> <span class="st">"Margarita"</span><span class="op">};</span></span>
+<span id="cb12-8"><a aria-hidden="true" href="#cb12-8" tabindex="-1"></a></span>
+<span id="cb12-9"><a aria-hidden="true" href="#cb12-9" tabindex="-1"></a><span class="co">/* Cost of a line with slack h that ends at word j: the last line is free. */</span></span>
+<span id="cb12-10"><a aria-hidden="true" href="#cb12-10" tabindex="-1"></a><span class="dt">static</span> <span class="dt">long</span> cost<span class="op">(</span><span class="dt">int</span> h<span class="op">,</span> <span class="dt">int</span> j<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> j <span class="op">==</span> N <span class="op">-</span> <span class="dv">1</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> <span class="op">(</span><span class="dt">long</span><span class="op">)</span>h <span class="op">*</span> h<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-11"><a aria-hidden="true" href="#cb12-11" tabindex="-1"></a></span>
+<span id="cb12-12"><a aria-hidden="true" href="#cb12-12" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-13"><a aria-hidden="true" href="#cb12-13" tabindex="-1"></a>    <span class="dt">long</span> x<span class="op">[</span>N <span class="op">+</span> <span class="dv">1</span><span class="op">];</span> <span class="co">/* x[i] = min cost of words i..N-1 */</span></span>
+<span id="cb12-14"><a aria-hidden="true" href="#cb12-14" tabindex="-1"></a>    <span class="dt">int</span> end<span class="op">[</span>N<span class="op">];</span>    <span class="co">/* end[i] = last word of the best first line for words i.. */</span></span>
+<span id="cb12-15"><a aria-hidden="true" href="#cb12-15" tabindex="-1"></a>    x<span class="op">[</span>N<span class="op">]</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb12-16"><a aria-hidden="true" href="#cb12-16" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> N <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">;</span> i<span class="op">--)</span> <span class="op">{</span></span>
+<span id="cb12-17"><a aria-hidden="true" href="#cb12-17" tabindex="-1"></a>        x<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span></span>
+<span id="cb12-18"><a aria-hidden="true" href="#cb12-18" tabindex="-1"></a>        <span class="dt">int</span> width <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span></span>
+<span id="cb12-19"><a aria-hidden="true" href="#cb12-19" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;</span> N<span class="op">;</span> j<span class="op">++)</span> <span class="op">{</span> <span class="co">/* first line = words i..j */</span></span>
+<span id="cb12-20"><a aria-hidden="true" href="#cb12-20" tabindex="-1"></a>            width <span class="op">+=</span> <span class="dv">1</span> <span class="op">+</span> <span class="op">(</span><span class="dt">int</span><span class="op">)</span>strlen<span class="op">(</span>w<span class="op">[</span>j<span class="op">]);</span> <span class="co">/* ASCII: bytes = columns */</span></span>
+<span id="cb12-21"><a aria-hidden="true" href="#cb12-21" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>width <span class="op">&gt;</span> L<span class="op">)</span> <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb12-22"><a aria-hidden="true" href="#cb12-22" tabindex="-1"></a>            <span class="dt">long</span> c <span class="op">=</span> cost<span class="op">(</span>L <span class="op">-</span> width<span class="op">,</span> j<span class="op">)</span> <span class="op">+</span> x<span class="op">[</span>j <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb12-23"><a aria-hidden="true" href="#cb12-23" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>x<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> c <span class="op">&lt;</span> x<span class="op">[</span>i<span class="op">])</span> <span class="op">{</span> x<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> c<span class="op">;</span> end<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> j<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-24"><a aria-hidden="true" href="#cb12-24" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb12-25"><a aria-hidden="true" href="#cb12-25" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-26"><a aria-hidden="true" href="#cb12-26" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"PD (costo </span><span class="sc">%ld</span><span class="st">):</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> x<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb12-27"><a aria-hidden="true" href="#cb12-27" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> N<span class="op">;</span> i <span class="op">=</span> end<span class="op">[</span>i<span class="op">]</span> <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">{</span> <span class="co">/* follow the parent pointers */</span></span>
+<span id="cb12-28"><a aria-hidden="true" href="#cb12-28" tabindex="-1"></a>        <span class="dt">int</span> col <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb12-29"><a aria-hidden="true" href="#cb12-29" tabindex="-1"></a>        putchar<span class="op">(</span><span class="ch">'|'</span><span class="op">);</span></span>
+<span id="cb12-30"><a aria-hidden="true" href="#cb12-30" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> k <span class="op">=</span> i<span class="op">;</span> k <span class="op">&lt;=</span> end<span class="op">[</span>i<span class="op">];</span> k<span class="op">++)</span> col <span class="op">+=</span> printf<span class="op">(</span>k <span class="op">==</span> i <span class="op">?</span> <span class="st">"</span><span class="sc">%s</span><span class="st">"</span> <span class="op">:</span> <span class="st">" </span><span class="sc">%s</span><span class="st">"</span><span class="op">,</span> w<span class="op">[</span>k<span class="op">]);</span></span>
+<span id="cb12-31"><a aria-hidden="true" href="#cb12-31" tabindex="-1"></a>        printf<span class="op">(</span><span class="st">"</span><span class="sc">%*s</span><span class="st">|</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> L <span class="op">-</span> col<span class="op">,</span> <span class="st">""</span><span class="op">);</span></span>
+<span id="cb12-32"><a aria-hidden="true" href="#cb12-32" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-33"><a aria-hidden="true" href="#cb12-33" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb12-34"><a aria-hidden="true" href="#cb12-34" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t3-1-b" class="panel" data-lang="cpp" id="t3-1" role="tabpanel"><div class="sourceCode" id="cb13"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb13-1"><a aria-hidden="true" href="#cb13-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdio&gt;</span></span>
+<span id="cb13-2"><a aria-hidden="true" href="#cb13-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;string&gt;</span></span>
+<span id="cb13-3"><a aria-hidden="true" href="#cb13-3" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;vector&gt;</span></span>
+<span id="cb13-4"><a aria-hidden="true" href="#cb13-4" tabindex="-1"></a></span>
+<span id="cb13-5"><a aria-hidden="true" href="#cb13-5" tabindex="-1"></a><span class="at">const</span> <span class="dt">int</span> L <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb13-6"><a aria-hidden="true" href="#cb13-6" tabindex="-1"></a><span class="at">const</span> <span class="bu">std::</span>vector<span class="op">&lt;</span><span class="bu">std::</span>string<span class="op">&gt;</span> w <span class="op">=</span> <span class="op">{</span><span class="st">"Pedro"</span><span class="op">,</span> <span class="st">"mira"</span><span class="op">,</span> <span class="st">"a"</span><span class="op">,</span> <span class="st">"Margarita"</span><span class="op">};</span></span>
+<span id="cb13-7"><a aria-hidden="true" href="#cb13-7" tabindex="-1"></a><span class="at">const</span> <span class="dt">int</span> n <span class="op">=</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span>w<span class="op">.</span>size<span class="op">());</span></span>
+<span id="cb13-8"><a aria-hidden="true" href="#cb13-8" tabindex="-1"></a></span>
+<span id="cb13-9"><a aria-hidden="true" href="#cb13-9" tabindex="-1"></a><span class="co">// Cost of a line with slack h that ends at word j: the last line is free.</span></span>
+<span id="cb13-10"><a aria-hidden="true" href="#cb13-10" tabindex="-1"></a><span class="dt">long</span> cost<span class="op">(</span><span class="dt">int</span> h<span class="op">,</span> <span class="dt">int</span> j<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> j <span class="op">==</span> n <span class="op">-</span> <span class="dv">1</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">long</span><span class="op">&gt;(</span>h<span class="op">)</span> <span class="op">*</span> h<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb13-11"><a aria-hidden="true" href="#cb13-11" tabindex="-1"></a></span>
+<span id="cb13-12"><a aria-hidden="true" href="#cb13-12" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb13-13"><a aria-hidden="true" href="#cb13-13" tabindex="-1"></a>    <span class="bu">std::</span>vector<span class="op">&lt;</span><span class="dt">long</span><span class="op">&gt;</span> x<span class="op">(</span>n <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="op">-</span><span class="dv">1</span><span class="op">);</span>  <span class="co">// x[i] = min cost of words i..n-1</span></span>
+<span id="cb13-14"><a aria-hidden="true" href="#cb13-14" tabindex="-1"></a>    <span class="bu">std::</span>vector<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> end<span class="op">(</span>n<span class="op">);</span>         <span class="co">// end[i] = last word of the best first line for words i..</span></span>
+<span id="cb13-15"><a aria-hidden="true" href="#cb13-15" tabindex="-1"></a>    x<span class="op">[</span>n<span class="op">]</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb13-16"><a aria-hidden="true" href="#cb13-16" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">;</span> <span class="op">--</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-17"><a aria-hidden="true" href="#cb13-17" tabindex="-1"></a>        <span class="dt">int</span> width <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span></span>
+<span id="cb13-18"><a aria-hidden="true" href="#cb13-18" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;</span> n<span class="op">;</span> <span class="op">++</span>j<span class="op">)</span> <span class="op">{</span>  <span class="co">// first line = words i..j</span></span>
+<span id="cb13-19"><a aria-hidden="true" href="#cb13-19" tabindex="-1"></a>            width <span class="op">+=</span> <span class="dv">1</span> <span class="op">+</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span>w<span class="op">[</span>j<span class="op">].</span>size<span class="op">());</span>  <span class="co">// ASCII: bytes = columns</span></span>
+<span id="cb13-20"><a aria-hidden="true" href="#cb13-20" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>width <span class="op">&gt;</span> L<span class="op">)</span> <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb13-21"><a aria-hidden="true" href="#cb13-21" tabindex="-1"></a>            <span class="dt">long</span> c <span class="op">=</span> cost<span class="op">(</span>L <span class="op">-</span> width<span class="op">,</span> j<span class="op">)</span> <span class="op">+</span> x<span class="op">[</span>j <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb13-22"><a aria-hidden="true" href="#cb13-22" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>x<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> c <span class="op">&lt;</span> x<span class="op">[</span>i<span class="op">])</span> <span class="op">{</span> x<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> c<span class="op">;</span> end<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> j<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb13-23"><a aria-hidden="true" href="#cb13-23" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb13-24"><a aria-hidden="true" href="#cb13-24" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-25"><a aria-hidden="true" href="#cb13-25" tabindex="-1"></a>    <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"PD (costo </span><span class="sc">%ld</span><span class="st">):</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> x<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb13-26"><a aria-hidden="true" href="#cb13-26" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i <span class="op">=</span> end<span class="op">[</span>i<span class="op">]</span> <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">{</span>  <span class="co">// follow the parent pointers</span></span>
+<span id="cb13-27"><a aria-hidden="true" href="#cb13-27" tabindex="-1"></a>        <span class="bu">std::</span>string line <span class="op">=</span> w<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb13-28"><a aria-hidden="true" href="#cb13-28" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> k <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> k <span class="op">&lt;=</span> end<span class="op">[</span>i<span class="op">];</span> <span class="op">++</span>k<span class="op">)</span> line <span class="op">+=</span> <span class="st">" "</span> <span class="op">+</span> w<span class="op">[</span>k<span class="op">];</span></span>
+<span id="cb13-29"><a aria-hidden="true" href="#cb13-29" tabindex="-1"></a>        <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"|</span><span class="sc">%-*s</span><span class="st">|</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> L<span class="op">,</span> line<span class="op">.</span>c_str<span class="op">());</span></span>
+<span id="cb13-30"><a aria-hidden="true" href="#cb13-30" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-31"><a aria-hidden="true" href="#cb13-31" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t3-2-b" class="panel" data-lang="rust" id="t3-2" role="tabpanel"><div class="sourceCode" id="cb14"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb14-1"><a aria-hidden="true" href="#cb14-1" tabindex="-1"></a><span class="kw">const</span> L<span class="op">:</span> <span class="dt">usize</span> <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb14-2"><a aria-hidden="true" href="#cb14-2" tabindex="-1"></a><span class="kw">const</span> W<span class="op">:</span> [<span class="op">&amp;</span><span class="dt">str</span><span class="op">;</span> <span class="dv">4</span>] <span class="op">=</span> [<span class="st">"Pedro"</span><span class="op">,</span> <span class="st">"mira"</span><span class="op">,</span> <span class="st">"a"</span><span class="op">,</span> <span class="st">"Margarita"</span>]<span class="op">;</span></span>
+<span id="cb14-3"><a aria-hidden="true" href="#cb14-3" tabindex="-1"></a><span class="kw">const</span> N<span class="op">:</span> <span class="dt">usize</span> <span class="op">=</span> W<span class="op">.</span>len()<span class="op">;</span></span>
+<span id="cb14-4"><a aria-hidden="true" href="#cb14-4" tabindex="-1"></a></span>
+<span id="cb14-5"><a aria-hidden="true" href="#cb14-5" tabindex="-1"></a><span class="co">// Cost of a line with slack h that ends at word j: the last line is free.</span></span>
+<span id="cb14-6"><a aria-hidden="true" href="#cb14-6" tabindex="-1"></a><span class="kw">fn</span> cost(h<span class="op">:</span> <span class="dt">usize</span><span class="op">,</span> j<span class="op">:</span> <span class="dt">usize</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span> <span class="cf">if</span> j <span class="op">==</span> N <span class="op">-</span> <span class="dv">1</span> <span class="op">{</span> <span class="dv">0</span> <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span> (h <span class="op">*</span> h) <span class="kw">as</span> <span class="dt">u64</span> <span class="op">}</span> <span class="op">}</span></span>
+<span id="cb14-7"><a aria-hidden="true" href="#cb14-7" tabindex="-1"></a></span>
+<span id="cb14-8"><a aria-hidden="true" href="#cb14-8" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb14-9"><a aria-hidden="true" href="#cb14-9" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> x <span class="op">=</span> [<span class="dt">u64</span><span class="pp">::</span><span class="cn">MAX</span><span class="op">;</span> N <span class="op">+</span> <span class="dv">1</span>]<span class="op">;</span> <span class="co">// x[i] = min cost of words i..N-1</span></span>
+<span id="cb14-10"><a aria-hidden="true" href="#cb14-10" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> end <span class="op">=</span> [<span class="dv">0</span><span class="op">;</span> N]<span class="op">;</span> <span class="co">// end[i] = last word of the best first line for words i..</span></span>
+<span id="cb14-11"><a aria-hidden="true" href="#cb14-11" tabindex="-1"></a>    x[N] <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb14-12"><a aria-hidden="true" href="#cb14-12" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> (<span class="dv">0</span><span class="op">..</span>N)<span class="op">.</span>rev() <span class="op">{</span></span>
+<span id="cb14-13"><a aria-hidden="true" href="#cb14-13" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">mut</span> width <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb14-14"><a aria-hidden="true" href="#cb14-14" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> i<span class="op">..</span>N <span class="op">{</span></span>
+<span id="cb14-15"><a aria-hidden="true" href="#cb14-15" tabindex="-1"></a>            <span class="co">// first line = words i..j; len() counts bytes, ASCII: bytes = columns</span></span>
+<span id="cb14-16"><a aria-hidden="true" href="#cb14-16" tabindex="-1"></a>            width <span class="op">+=</span> W[j]<span class="op">.</span>len() <span class="op">+</span> <span class="cf">if</span> j <span class="op">&gt;</span> i <span class="op">{</span> <span class="dv">1</span> <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span> <span class="dv">0</span> <span class="op">};</span></span>
+<span id="cb14-17"><a aria-hidden="true" href="#cb14-17" tabindex="-1"></a>            <span class="cf">if</span> width <span class="op">&gt;</span> L <span class="op">{</span> <span class="cf">break</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb14-18"><a aria-hidden="true" href="#cb14-18" tabindex="-1"></a>            <span class="kw">let</span> c <span class="op">=</span> cost(L <span class="op">-</span> width<span class="op">,</span> j) <span class="op">+</span> x[j <span class="op">+</span> <span class="dv">1</span>]<span class="op">;</span></span>
+<span id="cb14-19"><a aria-hidden="true" href="#cb14-19" tabindex="-1"></a>            <span class="cf">if</span> c <span class="op">&lt;</span> x[i] <span class="op">{</span> x[i] <span class="op">=</span> c<span class="op">;</span> end[i] <span class="op">=</span> j<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb14-20"><a aria-hidden="true" href="#cb14-20" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb14-21"><a aria-hidden="true" href="#cb14-21" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb14-22"><a aria-hidden="true" href="#cb14-22" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"PD (costo {}):"</span><span class="op">,</span> x[<span class="dv">0</span>])<span class="op">;</span></span>
+<span id="cb14-23"><a aria-hidden="true" href="#cb14-23" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb14-24"><a aria-hidden="true" href="#cb14-24" tabindex="-1"></a>    <span class="cf">while</span> i <span class="op">&lt;</span> N <span class="op">{</span></span>
+<span id="cb14-25"><a aria-hidden="true" href="#cb14-25" tabindex="-1"></a>        <span class="co">// follow the parent pointers</span></span>
+<span id="cb14-26"><a aria-hidden="true" href="#cb14-26" tabindex="-1"></a>        <span class="pp">println!</span>(<span class="st">"|{:&lt;L$}|"</span><span class="op">,</span> W[i<span class="op">..=</span>end[i]]<span class="op">.</span>join(<span class="st">" "</span>))<span class="op">;</span></span>
+<span id="cb14-27"><a aria-hidden="true" href="#cb14-27" tabindex="-1"></a>        i <span class="op">=</span> end[i] <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb14-28"><a aria-hidden="true" href="#cb14-28" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb14-29"><a aria-hidden="true" href="#cb14-29" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div></div>
+<pre class="text salida"><code>PD (costo 41):
+|Pedro     |
+|mira a    |
+|Margarita |</code></pre>
+<p><strong>Lo que agrega TeX.</strong> El algoritmo de Knuth y Plass (1981), el de TeX, es esta misma PD con un modelo más fino: los espacios son <em>pegamento</em> (<em>glue</em>) elástico, la <em>maldad</em> (<em>badness</em>) de un renglón crece como el cubo de cuánto se estiró, y también se puede cortar en los guiones de la separación silábica, cada uno con una penalización. Minimiza la suma sobre todo el párrafo, así que un cambio al final puede mover cortes del principio, algo que el voraz nunca hace.</p>
+<p><strong>Ancho no es bytes (§8).</strong> El ancho <span class="math inline">\(w_k\)</span> es el número de <strong>columnas</strong> que ocupa la palabra, no su número de bytes: con <code>strlen</code>, “año” mide 4 en lugar de 3, y los cortes pueden cambiar (PS, ej. 10). Lo correcto es contar grupos de grafemas, y aun así en una terminal algunos (como los ideogramas chinos) ocupan dos columnas.</p>
 <hr/>
 <h2 id="guía-del-lab-12">9. Guía del Lab 12</h2>
 <p><strong>Archivos:</strong> <code>c/src/lab12/dp.c</code>, <code>cpp/include/algolib/lab12/dp.hpp</code>, <code>rust/src/lab12/mod.rs</code>.</p>
@@ -807,6 +992,7 @@ Respuestas
 <li>Agrega <code>knapsack_items</code> que devuelva qué objetos se eligen.</li>
 <li>Implementa la multiplicación de matrices en cadena del ej. 3, con reconstrucción de la parentización.</li>
 <li>En Rust, haz <code>edit_distance</code> genérica sobre <code>&amp;[T]</code> con <code>T: PartialEq</code> (como en §8) y úsala sobre bytes, <code>char</code>s y palabras (<code>Vec&lt;&amp;str&gt;</code> de <code>split_whitespace</code>).</li>
+<li><strong>Cortar en renglones (§8.1).</strong> Implementa <code>break_lines(words, L)</code> que devuelva el costo mínimo y la palabra donde empieza cada renglón (precondición: cada palabra mide <span class="math inline">\(\le L\)</span>). (a) Pruébala contra fuerza bruta, que revisa las <span class="math inline">\(2^{n-1}\)</span> maneras de cortar, con párrafos al azar de <span class="math inline">\(n \le 12\)</span> palabras; compara <strong>costos</strong>, no cortes, porque puede haber empates. (b) Mide el ancho en puntos de código, no en bytes, y da un párrafo con “ñ” en el que contar bytes cambie los cortes.</li>
 </ol>
 <hr/>
 <h2 id="referencias">Referencias</h2>
@@ -815,6 +1001,7 @@ Respuestas
 <li>MIT 6.006 (Spring 2020), Lectures 15–18: <em>Dynamic Programming</em> (el marco SRTBOT).</li>
 <li>Bellman, R. (1957). <em>Dynamic Programming</em>. Princeton University Press.</li>
 <li>Hirschberg, D. S. (1975). <em>A linear space algorithm for computing maximal common subsequences</em>. CACM 18(6).</li>
+<li>Knuth, D. E. y Plass, M. F. (1981). <em>Breaking paragraphs into lines</em>. Software: Practice and Experience 11(11), 1119–1184. (La versión simplificada de §8.1 es el problema <em>Printing neatly</em> de CLRS, que usa el cubo de la holgura en lugar del cuadrado.)</li>
 <li>The Unicode Standard, Annex #29: <em>Unicode Text Segmentation</em> (grupos de grafemas).</li>
 </ul>
 </main><footer>algolib · Estructuras de Datos y Algoritmos. Fuente: <code>notas/L12-programacion-dinamica.md</code>. Regenerar con <code>make html</code>.</footer><script>{

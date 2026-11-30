@@ -296,6 +296,126 @@ get(i):        data[celda(i)]            (precondición: i &lt; size)</code></pr
 <p>El test <code>ring_envuelve_y_crece</code> fuerza exactamente este caso: llena la cola, saca dos (ahora <code>head</code> <span class="math inline">\(= 2\)</span>), mete dos (dan la vuelta) y luego una más (crece con <code>head</code> <span class="math inline">\(\ne 0\)</span>).</p>
 <p>El análisis amortizado es <strong>idéntico</strong> al de L01 §6: el potencial <span class="math inline">\(\Phi = \max(0, 2\,\texttt{size} - m)\)</span> da <code>push_back</code> en <span class="math inline">\(O(1)\)</span> amortizado; <code>pop_front</code> no cambia <span class="math inline">\(m\)</span> y baja <code>size</code>, así que <span class="math inline">\(\Delta\Phi\le 0\)</span>.</p>
 <p><code>std::deque</code> (C++) y <code>VecDeque</code> (Rust) son colas dobles (<em>deques</em>) sobre esta idea; <code>VecDeque</code> es exactamente un buffer circular.</p>
+<h3 id="otra-cola-dos-pilas-y-la-trampa-de-la-persistencia">1.4 Otra cola: dos pilas, y la trampa de la persistencia</h3>
+<p>El buffer circular necesita un arreglo y escribir en cualquier celda. Hay otra cola que solo usa <code>push</code> y <code>pop</code> de dos pilas. Es la cola de los lenguajes funcionales (Okasaki, 1998, §5.2), y nos muestra un límite del análisis amortizado de L01 §6 que el buffer no deja ver.</p>
+<p><strong>La idea.</strong> Piensa en un escritorio con una bandeja de entrada y una de salida. Lo que llega se apila en la de entrada (<code>back</code>). Se atiende siempre el papel de arriba de la de salida (<code>front</code>). Cuando la de salida se vacía, se voltea de golpe el montón de entrada sobre ella: el papel de hasta abajo, el más viejo, queda arriba.</p>
+<pre><code>push_back(x):  back.push(x)
+pop_front():   si front está vacía:
+                   mientras back no esté vacía:  front.push(back.pop())
+               devolver front.pop()          (precondición: la cola no está vacía)</code></pre>
+<p><strong>Invariante de representación.</strong> La cola, del primero al último, se lee así: <span class="math display">\[\boxed{\begin{aligned}&amp;\text{cola}=\texttt{front}\ \text{(del tope al fondo)},\\&amp;\qquad\text{y después}\ \texttt{back}\ \text{(del fondo al tope)}\end{aligned}}\]</span> <code>push_back</code> pone <span class="math inline">\(x\)</span> en el tope de <code>back</code>, que es el final de la cola. <code>pop_front</code> saca el tope de <code>front</code>, que es el primero. Invertir pasa los elementos uno por uno: el fondo de <code>back</code> (el más viejo) sale al último y queda en el tope de <code>front</code>, así que la cola leída no cambia.</p>
+<p><strong>Traza.</strong> Como costo real <span class="math inline">\(c\)</span> cuento los elementos que se mueven: meter uno, sacar uno o pasar uno de <code>back</code> a <code>front</code> vale 1. Escribo las pilas con el tope a la derecha.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Operación</th>
+<th><code>front</code></th>
+<th><code>back</code></th>
+<th><span class="math inline">\(c\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>push_back(1)</code></td>
+<td>[ ]</td>
+<td>[1]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>push_back(2)</code></td>
+<td>[ ]</td>
+<td>[1, 2]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>push_back(3)</code></td>
+<td>[ ]</td>
+<td>[1, 2, 3]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>pop_front()</code> → 1</td>
+<td>[3, 2]</td>
+<td>[ ]</td>
+<td>4</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>push_back(4)</code></td>
+<td>[3, 2]</td>
+<td>[4]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>pop_front()</code> → 2</td>
+<td>[3]</td>
+<td>[4]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>pop_front()</code> → 3</td>
+<td>[ ]</td>
+<td>[4]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>pop_front()</code> → 4</td>
+<td>[ ]</td>
+<td>[ ]</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>En la operación 4, <code>front</code> estaba vacía: pasaron el 3, el 2 y el 1 (<code>front</code> quedó [3, 2, 1]) y salió el 1, así que <span class="math inline">\(c=3+1=4\)</span>. Salieron 1, 2, 3, 4: en orden FIFO ✓. Un solo <code>pop_front</code> puede costar <span class="math inline">\(\Theta(n)\)</span>, pero en total fueron <span class="math inline">\(1+1+1+4+1+1+1+2=12\)</span> movimientos para 8 operaciones.</p>
+<blockquote>
+<p><strong>Teorema (cola con dos pilas).</strong> Desde la cola vacía, toda secuencia de <span class="math inline">\(E\)</span> operaciones <code>push_back</code> y <span class="math inline">\(S\)</span> operaciones <code>pop_front</code>, con <span class="math inline">\(n=E+S\)</span>, cada una aplicada a la cola que dejó la anterior, mueve a lo más <span class="math inline">\(2E+S\le 2n\)</span> elementos. Las dos operaciones son <span class="math inline">\(O(1)\)</span> amortizado.</p>
+</blockquote>
+<p><em>Demostración</em> (método del potencial, L01 §6.4(c)).</p>
+<p><strong>Paso 1. Elijo el potencial.</strong> Cada elemento de <code>back</code> todavía tiene que pasar a <code>front</code>; le cobro ese movimiento por adelantado, al entrar: <span class="math display">\[\Phi=\lvert\texttt{back}\rvert\]</span> La cola vacía tiene <span class="math inline">\(\Phi(D_0)=0\)</span>, y un tamaño nunca es negativo: <span class="math inline">\(\Phi\ge0\)</span> ✓.</p>
+<p><strong>Paso 2. Calculo <span class="math inline">\(\hat c=c+\Delta\Phi\)</span> en cada caso</strong> (la definición de L01 §6.4(c), paso 1).</p>
+<p><em>Caso 1: <code>push_back</code>.</em> Mueve 1 elemento y <code>back</code> crece en 1: <span class="math display">\[\hat c=1+1=2\]</span></p>
+<p><em>Caso 2: <code>pop_front</code> con <code>front</code> no vacía.</em> Saca 1 elemento y <code>back</code> no cambia: <span class="math display">\[\hat c=1+0=1\]</span></p>
+<p><em>Caso 3: <code>pop_front</code> con <code>front</code> vacía y <span class="math inline">\(r\ge1\)</span> elementos en <code>back</code>.</em></p>
+<ul>
+<li>Costo real: pasan <span class="math inline">\(r\)</span> elementos y sale 1, así que <span class="math inline">\(c=r+1\)</span>.</li>
+<li>Antes, <span class="math inline">\(\Phi=r\)</span>. Después <code>back</code> queda vacía, así que <span class="math inline">\(\Phi'=0\)</span>.</li>
+<li><em>Sustituyo</em> en <span class="math inline">\(\hat c=c+(\Phi'-\Phi)\)</span>: <span class="math display">\[\hat c=(r+1)+(0-r)\]</span></li>
+<li><em>Hago las cuentas:</em> <span class="math inline">\(r-r=0\)</span>. <span class="math display">\[\hat c=1\]</span></li>
+</ul>
+<p><strong>La <span class="math inline">\(r\)</span> se cancela:</strong> lo ahorrado al meter los <span class="math inline">\(r\)</span> elementos paga exactamente su paso a <code>front</code>. <em>Con números</em> (operación 4 de la traza, <span class="math inline">\(r=3\)</span>): <span class="math inline">\(\hat c=4+(0-3)=1\)</span> ✓.</p>
+<p><strong>Paso 3. Escribo la hipótesis de la suma telescópica.</strong> En L01 §6.4(c), paso 2, los términos se cancelan porque cada operación empieza donde terminó la anterior. La encierro en una caja, porque más abajo se va a romper: <span class="math display">\[\boxed{\begin{aligned}&amp;\text{la operación } i \text{ se aplica a } D_{i-1},\\&amp;\qquad\text{el estado que dejó la operación } i-1\end{aligned}}\]</span></p>
+<p><strong>Paso 4. Uso la suma telescópica.</strong> Con la caja, <span class="math inline">\(\Phi(D_0)=0\)</span> y <span class="math inline">\(\Phi\ge0\)</span>, el paso 2 de L01 §6.4(c) da: <span class="math display">\[\sum_{i=1}^{n}c_i\le\sum_{i=1}^{n}\hat c_i\]</span></p>
+<p><strong>Paso 5. Sumo las cotas del paso 2.</strong> Cada uno de los <span class="math inline">\(E\)</span> <code>push_back</code> aporta 2, y cada uno de los <span class="math inline">\(S\)</span> <code>pop_front</code> aporta 1: <span class="math display">\[\sum_{i=1}^{n}c_i\le 2E+S\]</span></p>
+<p><strong>Paso 6. Acoto por <span class="math inline">\(2n\)</span>.</strong> Cambio <span class="math inline">\(S\)</span> por <span class="math inline">\(2S\)</span>, que es mayor o igual porque <span class="math inline">\(S\ge0\)</span>, y uso <span class="math inline">\(E+S=n\)</span>: <span class="math display">\[2E+S\le 2E+2S=2n\]</span></p>
+<p><strong>Paso 7. Compruebo con la traza.</strong> Hubo <span class="math inline">\(E=4\)</span> y <span class="math inline">\(S=4\)</span>, así que <span class="math inline">\(2E+S=8+4=12\)</span>, y la traza movió exactamente 12 ✓. Sale igual, y no menor, porque la traza termina con <span class="math inline">\(\Phi=0\)</span>: todo lo ahorrado se gastó. <span class="math inline">\(\blacksquare\)</span></p>
+<p>Si cuentas por separado el <code>pop</code> de <code>back</code> y el <code>push</code> en <code>front</code>, pasar un elemento vale 2 y cambian las constantes (Problem Set, ej. 10).</p>
+<h4 id="la-trampa-usar-una-versión-vieja">La trampa: usar una versión vieja</h4>
+<p>Una estructura es <strong>persistente</strong> si, después de una operación, la versión anterior sigue existiendo y se puede volver a usar. Con pilas hechas de listas inmutables es natural: <code>pop_front</code> no modifica nada, devuelve el elemento y una cola nueva, y la vieja queda intacta.</p>
+<p><strong>Ejemplo.</strong> Meto 1, 2 y 3 en la cola vacía, y llamo <span class="math inline">\(q\)</span> a esa versión: <code>front</code> vacía y <code>back</code> = [1, 2, 3]. Costó 3. Ahora hago <code>pop_front</code> desde <span class="math inline">\(q\)</span>; luego otra vez desde <span class="math inline">\(q\)</span>, no desde el resultado; y una tercera vez desde <span class="math inline">\(q\)</span>. Las tres veces <code>front</code> está vacía, se invierten los 3 y sale el 1: cada una cuesta 4. <span class="math display">\[3+3\cdot4=15\]</span> Fueron <span class="math inline">\(E=3\)</span> y <span class="math inline">\(S=3\)</span>, y la cuenta <span class="math inline">\(2E+S\)</span> daría 9 ✗. El teorema no se equivocó: su hipótesis no se cumple.</p>
+<p><strong>¿Qué falló?</strong> La caja del paso 3: las tres operaciones se aplicaron a <span class="math inline">\(q\)</span>, no al estado que dejó la anterior. El potencial <span class="math inline">\(\Phi(q)=3\)</span> se ahorró una vez y se gastó tres veces. Con el banco de L01 §6.4(b): copiar la libreta del banco no copia el dinero. Cada copia de <span class="math inline">\(q\)</span> cree tener 3 monedas, pero en total solo se depositaron 3.</p>
+<p><strong>El adversario en general.</strong> Con <span class="math inline">\(n=2m\)</span> operaciones: <span class="math inline">\(m\)</span> <code>push_back</code> y después <span class="math inline">\(m\)</span> <code>pop_front</code>, cada uno desde la misma versión <span class="math inline">\(q\)</span>. Cada <code>pop_front</code> cuesta <span class="math inline">\(m+1\)</span>: <span class="math display">\[m+m(m+1)=m^2+2m=\frac{n^2}{4}+n=\Theta(n^2)\]</span> Con <span class="math inline">\(n=6\)</span> (<span class="math inline">\(m=3\)</span>) da <span class="math inline">\(9+6=15\)</span>, como en el ejemplo ✓. Con <span class="math inline">\(n=2000\)</span> son <span class="math inline">\(1\,002\,000\)</span> movimientos, contra los 3000 que daría la cuenta <span class="math inline">\(2E+S\)</span>.</p>
+<h4 id="en-rust-un-solo-dueño-protege-la-cota">En Rust: un solo dueño protege la cota</h4>
+<p>Si <code>pop_front</code> recibe <code>&amp;mut self</code>, cambia la cola en su lugar y la versión vieja deja de existir. Si recibe <code>self</code> por valor y devuelve la cola nueva, la llamada <strong>mueve</strong> <span class="math inline">\(q\)</span>, y usarla otra vez no compila:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a><span class="kw">fn</span> pop_front(<span class="kw">mut</span> <span class="kw">self</span>) <span class="op">-&gt;</span> (<span class="dt">Option</span><span class="op">&lt;</span>T<span class="op">&gt;,</span> Queue<span class="op">&lt;</span>T<span class="op">&gt;</span>) <span class="co">// consumes the old version</span></span>
+<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a></span>
+<span id="cb3-3"><a aria-hidden="true" href="#cb3-3" tabindex="-1"></a><span class="kw">let</span> (x<span class="op">,</span> q2) <span class="op">=</span> q<span class="op">.</span>pop_front()<span class="op">;</span></span>
+<span id="cb3-4"><a aria-hidden="true" href="#cb3-4" tabindex="-1"></a><span class="kw">let</span> (y<span class="op">,</span> q3) <span class="op">=</span> q<span class="op">.</span>pop_front()<span class="op">;</span> <span class="co">// error[E0382]: use of moved value: `q`</span></span></code></pre></div>
+<p>En los dos casos las versiones forman una sola cadena <span class="math inline">\(D_0\to D_1\to D_2\to\cdots\)</span>. Esa cadena es la caja del paso 3, y el compilador la verifica.</p>
+<p>Para reusar <span class="math inline">\(q\)</span> hay que pedirlo con <code>q.clone()</code>, y aquí importa cuánto cuesta el clon:</p>
+<ul>
+<li>Si las pilas son <code>Vec</code>, el clon copia los <span class="math inline">\(m\)</span> elementos. Cuesta casi lo mismo que la inversión que permite repetir (<span class="math inline">\(m\)</span> contra <span class="math inline">\(m+1\)</span>), así que el adversario paga por adelantado cada inversión que desperdicia, y la cuenta vuelve a cerrar.</li>
+<li>Si las versiones <strong>comparten</strong> nodos (pilas como listas con <code>Rc</code>, L03 §5.4, o las listas de Haskell, OCaml o Clojure), el clon solo sube contadores de referencias: <span class="math inline">\(O(1)\)</span>. Ahí la trampa es real, y cada <code>pop_front</code> repetido desde <span class="math inline">\(q\)</span> vuelve a costar <span class="math inline">\(m+1\)</span>.</li>
+</ul>
+<p><strong>El arreglo de Okasaki (no lo desarrollamos).</strong> Okasaki (1998, cap. 6) recupera el <span class="math inline">\(O(1)\)</span> amortizado aun con persistencia usando <strong>evaluación perezosa</strong>. Invierte antes, en cuanto <code>back</code> tiene más elementos que <code>front</code>, y deja la inversión como una <em>suspensión</em> que se calcula una sola vez y queda guardada (memoizada) para todas las versiones que la comparten: repetir el <code>pop_front</code> desde <span class="math inline">\(q\)</span> ya no repite el trabajo.</p>
+<p><strong>Comparación con el buffer circular.</strong> Las dos colas son <span class="math inline">\(O(1)\)</span> amortizado, pero la operación cara cae en lugares distintos: en el buffer es el <code>push_back</code> que crece y copia los <span class="math inline">\(n\)</span> elementos (§1.3); aquí es el <code>pop_front</code> que invierte. El buffer da <code>pop_front</code> en <span class="math inline">\(O(1)\)</span> en el peor caso y guarda todo en un bloque contiguo; las dos pilas hechas con listas dan <code>push_back</code> en <span class="math inline">\(O(1)\)</span> en el peor caso. La ventaja de las dos pilas es que nunca escriben en una celda existente, y por eso son la cola de los lenguajes funcionales, justo donde la persistencia es la regla.</p>
 <hr/>
 <h2 id="el-tad-diccionario">2. El TAD Diccionario</h2>
 <h3 id="interfaz">2.1 Interfaz</h3>
@@ -421,69 +541,69 @@ get(i):        data[celda(i)]            (precondición: i &lt; size)</code></pr
 <li><strong>splitmix64</strong>: tres rondas de <code>x ^= x &gt;&gt; s; x *= c</code>, más robusta. Es la que usa <code>algolib_hash_int</code> en el lab de C.</li>
 </ul>
 <p>El programa cuenta el cubo más poblado al meter las claves <span class="math inline">\(0, 1024, 2048, \dots\)</span> en 1024 cubos:</p>
-<div class="tabs"><div aria-label="Lenguaje" class="tablist" role="tablist"><button aria-controls="t0-0" aria-selected="false" data-lang="c" id="t0-0-b" role="tab" tabindex="-1" type="button">C</button><button aria-controls="t0-1" aria-selected="false" data-lang="cpp" id="t0-1-b" role="tab" tabindex="-1" type="button">C++</button><button aria-controls="t0-2" aria-selected="false" data-lang="rust" id="t0-2-b" role="tab" tabindex="-1" type="button">Rust</button></div><div aria-labelledby="t0-0-b" class="panel" data-lang="c" id="t0-0" role="tabpanel"><div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a aria-hidden="true" href="#cb2-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
-<span id="cb2-2"><a aria-hidden="true" href="#cb2-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
-<span id="cb2-3"><a aria-hidden="true" href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a aria-hidden="true" href="#cb2-4" tabindex="-1"></a><span class="pp">#define M </span><span class="dv">1024</span><span class="pp"> </span><span class="co">/* 2^10 cubos */</span></span>
-<span id="cb2-5"><a aria-hidden="true" href="#cb2-5" tabindex="-1"></a></span>
-<span id="cb2-6"><a aria-hidden="true" href="#cb2-6" tabindex="-1"></a><span class="dt">static</span> <span class="dt">uint64_t</span> identidad<span class="op">(</span><span class="dt">uint64_t</span> k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> k <span class="op">%</span> M<span class="op">;</span> <span class="op">}</span></span>
-<span id="cb2-7"><a aria-hidden="true" href="#cb2-7" tabindex="-1"></a><span class="dt">static</span> <span class="dt">uint64_t</span> fibonacci<span class="op">(</span><span class="dt">uint64_t</span> k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> <span class="op">(</span>k <span class="op">*</span> <span class="bn">0x9E3779B97F4A7C15</span><span class="bu">ULL</span><span class="op">)</span> <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span><span class="op">);</span> <span class="op">}</span></span>
-<span id="cb2-8"><a aria-hidden="true" href="#cb2-8" tabindex="-1"></a></span>
-<span id="cb2-9"><a aria-hidden="true" href="#cb2-9" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> peor_cubo<span class="op">(</span><span class="dt">uint64_t</span> <span class="op">(*</span>h<span class="op">)(</span><span class="dt">uint64_t</span><span class="op">))</span> <span class="op">{</span></span>
-<span id="cb2-10"><a aria-hidden="true" href="#cb2-10" tabindex="-1"></a>    <span class="dt">int</span> cuenta<span class="op">[</span>M<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">0</span><span class="op">},</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb2-11"><a aria-hidden="true" href="#cb2-11" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb2-12"><a aria-hidden="true" href="#cb2-12" tabindex="-1"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="op">++</span>cuenta<span class="op">[</span>h<span class="op">(</span>i <span class="op">*</span> <span class="dv">1024</span><span class="op">)];</span></span>
-<span id="cb2-13"><a aria-hidden="true" href="#cb2-13" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>c <span class="op">&gt;</span> peor<span class="op">)</span> peor <span class="op">=</span> c<span class="op">;</span></span>
-<span id="cb2-14"><a aria-hidden="true" href="#cb2-14" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-15"><a aria-hidden="true" href="#cb2-15" tabindex="-1"></a>    <span class="cf">return</span> peor<span class="op">;</span></span>
-<span id="cb2-16"><a aria-hidden="true" href="#cb2-16" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb2-17"><a aria-hidden="true" href="#cb2-17" tabindex="-1"></a></span>
-<span id="cb2-18"><a aria-hidden="true" href="#cb2-18" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-19"><a aria-hidden="true" href="#cb2-19" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"identidad: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>identidad<span class="op">));</span></span>
-<span id="cb2-20"><a aria-hidden="true" href="#cb2-20" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"fibonacci: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>fibonacci<span class="op">));</span></span>
-<span id="cb2-21"><a aria-hidden="true" href="#cb2-21" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb2-22"><a aria-hidden="true" href="#cb2-22" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-1-b" class="panel" data-lang="cpp" id="t0-1" role="tabpanel"><div class="sourceCode" id="cb3"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;array&gt;</span></span>
-<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdint&gt;</span></span>
-<span id="cb3-3"><a aria-hidden="true" href="#cb3-3" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdio&gt;</span></span>
-<span id="cb3-4"><a aria-hidden="true" href="#cb3-4" tabindex="-1"></a></span>
-<span id="cb3-5"><a aria-hidden="true" href="#cb3-5" tabindex="-1"></a><span class="kw">constexpr</span> <span class="bu">std::</span>uint64_t M <span class="op">=</span> <span class="dv">1024</span><span class="op">;</span>  <span class="co">// 2^10 cubos</span></span>
-<span id="cb3-6"><a aria-hidden="true" href="#cb3-6" tabindex="-1"></a></span>
-<span id="cb3-7"><a aria-hidden="true" href="#cb3-7" tabindex="-1"></a><span class="bu">std::</span>uint64_t identidad<span class="op">(</span><span class="bu">std::</span>uint64_t k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> k <span class="op">%</span> M<span class="op">;</span> <span class="op">}</span></span>
-<span id="cb3-8"><a aria-hidden="true" href="#cb3-8" tabindex="-1"></a><span class="bu">std::</span>uint64_t fibonacci<span class="op">(</span><span class="bu">std::</span>uint64_t k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> <span class="op">(</span>k <span class="op">*</span> <span class="bn">0x9E3779B97F4A7C15</span><span class="bu">ULL</span><span class="op">)</span> <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span><span class="op">);</span> <span class="op">}</span></span>
-<span id="cb3-9"><a aria-hidden="true" href="#cb3-9" tabindex="-1"></a></span>
-<span id="cb3-10"><a aria-hidden="true" href="#cb3-10" tabindex="-1"></a><span class="dt">int</span> peor_cubo<span class="op">(</span><span class="bu">std::</span>uint64_t <span class="op">(*</span>h<span class="op">)(</span><span class="bu">std::</span>uint64_t<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb3-11"><a aria-hidden="true" href="#cb3-11" tabindex="-1"></a>    <span class="bu">std::</span>array<span class="op">&lt;</span><span class="dt">int</span><span class="op">,</span> M<span class="op">&gt;</span> cuenta<span class="op">{};</span></span>
-<span id="cb3-12"><a aria-hidden="true" href="#cb3-12" tabindex="-1"></a>    <span class="dt">int</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb3-13"><a aria-hidden="true" href="#cb3-13" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="bu">std::</span>uint64_t i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb3-14"><a aria-hidden="true" href="#cb3-14" tabindex="-1"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="op">++</span>cuenta<span class="op">[</span>h<span class="op">(</span>i <span class="op">*</span> <span class="dv">1024</span><span class="op">)];</span></span>
-<span id="cb3-15"><a aria-hidden="true" href="#cb3-15" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>c <span class="op">&gt;</span> peor<span class="op">)</span> peor <span class="op">=</span> c<span class="op">;</span></span>
-<span id="cb3-16"><a aria-hidden="true" href="#cb3-16" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-17"><a aria-hidden="true" href="#cb3-17" tabindex="-1"></a>    <span class="cf">return</span> peor<span class="op">;</span></span>
-<span id="cb3-18"><a aria-hidden="true" href="#cb3-18" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb3-19"><a aria-hidden="true" href="#cb3-19" tabindex="-1"></a></span>
-<span id="cb3-20"><a aria-hidden="true" href="#cb3-20" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb3-21"><a aria-hidden="true" href="#cb3-21" tabindex="-1"></a>    <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"identidad: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>identidad<span class="op">));</span></span>
-<span id="cb3-22"><a aria-hidden="true" href="#cb3-22" tabindex="-1"></a>    <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"fibonacci: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>fibonacci<span class="op">));</span></span>
-<span id="cb3-23"><a aria-hidden="true" href="#cb3-23" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-2-b" class="panel" data-lang="rust" id="t0-2" role="tabpanel"><div class="sourceCode" id="cb4"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb4-1"><a aria-hidden="true" href="#cb4-1" tabindex="-1"></a><span class="kw">const</span> M<span class="op">:</span> <span class="dt">u64</span> <span class="op">=</span> <span class="dv">1024</span><span class="op">;</span> <span class="co">// 2^10 cubos</span></span>
-<span id="cb4-2"><a aria-hidden="true" href="#cb4-2" tabindex="-1"></a></span>
-<span id="cb4-3"><a aria-hidden="true" href="#cb4-3" tabindex="-1"></a><span class="kw">fn</span> identidad(k<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span> k <span class="op">%</span> M <span class="op">}</span></span>
-<span id="cb4-4"><a aria-hidden="true" href="#cb4-4" tabindex="-1"></a><span class="kw">fn</span> fibonacci(k<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span> k<span class="op">.</span>wrapping_mul(<span class="dv">0x9E3779B97F4A7C15</span>) <span class="op">&gt;&gt;</span> (<span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span>) <span class="op">}</span></span>
+<div class="tabs"><div aria-label="Lenguaje" class="tablist" role="tablist"><button aria-controls="t0-0" aria-selected="false" data-lang="c" id="t0-0-b" role="tab" tabindex="-1" type="button">C</button><button aria-controls="t0-1" aria-selected="false" data-lang="cpp" id="t0-1-b" role="tab" tabindex="-1" type="button">C++</button><button aria-controls="t0-2" aria-selected="false" data-lang="rust" id="t0-2-b" role="tab" tabindex="-1" type="button">Rust</button></div><div aria-labelledby="t0-0-b" class="panel" data-lang="c" id="t0-0" role="tabpanel"><div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a aria-hidden="true" href="#cb4-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
+<span id="cb4-2"><a aria-hidden="true" href="#cb4-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
+<span id="cb4-3"><a aria-hidden="true" href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a aria-hidden="true" href="#cb4-4" tabindex="-1"></a><span class="pp">#define M </span><span class="dv">1024</span><span class="pp"> </span><span class="co">/* 2^10 cubos */</span></span>
 <span id="cb4-5"><a aria-hidden="true" href="#cb4-5" tabindex="-1"></a></span>
-<span id="cb4-6"><a aria-hidden="true" href="#cb4-6" tabindex="-1"></a><span class="kw">fn</span> peor_cubo(h<span class="op">:</span> <span class="kw">fn</span>(<span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
-<span id="cb4-7"><a aria-hidden="true" href="#cb4-7" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> cuenta <span class="op">=</span> [<span class="dv">0u32</span><span class="op">;</span> M <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span></span>
-<span id="cb4-8"><a aria-hidden="true" href="#cb4-8" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb4-9"><a aria-hidden="true" href="#cb4-9" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="dv">0</span><span class="op">..</span><span class="dv">1000u64</span> <span class="op">{</span></span>
-<span id="cb4-10"><a aria-hidden="true" href="#cb4-10" tabindex="-1"></a>        <span class="kw">let</span> c <span class="op">=</span> <span class="op">&amp;</span><span class="kw">mut</span> cuenta[h(i <span class="op">*</span> <span class="dv">1024</span>) <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span></span>
-<span id="cb4-11"><a aria-hidden="true" href="#cb4-11" tabindex="-1"></a>        <span class="op">*</span>c <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb4-12"><a aria-hidden="true" href="#cb4-12" tabindex="-1"></a>        peor <span class="op">=</span> peor<span class="op">.</span>max(<span class="op">*</span>c)<span class="op">;</span></span>
-<span id="cb4-13"><a aria-hidden="true" href="#cb4-13" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-14"><a aria-hidden="true" href="#cb4-14" tabindex="-1"></a>    peor</span>
-<span id="cb4-15"><a aria-hidden="true" href="#cb4-15" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb4-16"><a aria-hidden="true" href="#cb4-16" tabindex="-1"></a></span>
-<span id="cb4-17"><a aria-hidden="true" href="#cb4-17" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb4-18"><a aria-hidden="true" href="#cb4-18" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"identidad: el cubo más lleno tiene {} claves"</span><span class="op">,</span> peor_cubo(identidad))<span class="op">;</span></span>
-<span id="cb4-19"><a aria-hidden="true" href="#cb4-19" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"fibonacci: el cubo más lleno tiene {} claves"</span><span class="op">,</span> peor_cubo(fibonacci))<span class="op">;</span></span>
-<span id="cb4-20"><a aria-hidden="true" href="#cb4-20" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div></div>
+<span id="cb4-6"><a aria-hidden="true" href="#cb4-6" tabindex="-1"></a><span class="dt">static</span> <span class="dt">uint64_t</span> identidad<span class="op">(</span><span class="dt">uint64_t</span> k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> k <span class="op">%</span> M<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-7"><a aria-hidden="true" href="#cb4-7" tabindex="-1"></a><span class="dt">static</span> <span class="dt">uint64_t</span> fibonacci<span class="op">(</span><span class="dt">uint64_t</span> k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> <span class="op">(</span>k <span class="op">*</span> <span class="bn">0x9E3779B97F4A7C15</span><span class="bu">ULL</span><span class="op">)</span> <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span><span class="op">);</span> <span class="op">}</span></span>
+<span id="cb4-8"><a aria-hidden="true" href="#cb4-8" tabindex="-1"></a></span>
+<span id="cb4-9"><a aria-hidden="true" href="#cb4-9" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> peor_cubo<span class="op">(</span><span class="dt">uint64_t</span> <span class="op">(*</span>h<span class="op">)(</span><span class="dt">uint64_t</span><span class="op">))</span> <span class="op">{</span></span>
+<span id="cb4-10"><a aria-hidden="true" href="#cb4-10" tabindex="-1"></a>    <span class="dt">int</span> cuenta<span class="op">[</span>M<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">0</span><span class="op">},</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-11"><a aria-hidden="true" href="#cb4-11" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb4-12"><a aria-hidden="true" href="#cb4-12" tabindex="-1"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="op">++</span>cuenta<span class="op">[</span>h<span class="op">(</span>i <span class="op">*</span> <span class="dv">1024</span><span class="op">)];</span></span>
+<span id="cb4-13"><a aria-hidden="true" href="#cb4-13" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>c <span class="op">&gt;</span> peor<span class="op">)</span> peor <span class="op">=</span> c<span class="op">;</span></span>
+<span id="cb4-14"><a aria-hidden="true" href="#cb4-14" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-15"><a aria-hidden="true" href="#cb4-15" tabindex="-1"></a>    <span class="cf">return</span> peor<span class="op">;</span></span>
+<span id="cb4-16"><a aria-hidden="true" href="#cb4-16" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb4-17"><a aria-hidden="true" href="#cb4-17" tabindex="-1"></a></span>
+<span id="cb4-18"><a aria-hidden="true" href="#cb4-18" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-19"><a aria-hidden="true" href="#cb4-19" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"identidad: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>identidad<span class="op">));</span></span>
+<span id="cb4-20"><a aria-hidden="true" href="#cb4-20" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"fibonacci: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>fibonacci<span class="op">));</span></span>
+<span id="cb4-21"><a aria-hidden="true" href="#cb4-21" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-22"><a aria-hidden="true" href="#cb4-22" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-1-b" class="panel" data-lang="cpp" id="t0-1" role="tabpanel"><div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a aria-hidden="true" href="#cb5-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;array&gt;</span></span>
+<span id="cb5-2"><a aria-hidden="true" href="#cb5-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdint&gt;</span></span>
+<span id="cb5-3"><a aria-hidden="true" href="#cb5-3" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdio&gt;</span></span>
+<span id="cb5-4"><a aria-hidden="true" href="#cb5-4" tabindex="-1"></a></span>
+<span id="cb5-5"><a aria-hidden="true" href="#cb5-5" tabindex="-1"></a><span class="kw">constexpr</span> <span class="bu">std::</span>uint64_t M <span class="op">=</span> <span class="dv">1024</span><span class="op">;</span>  <span class="co">// 2^10 cubos</span></span>
+<span id="cb5-6"><a aria-hidden="true" href="#cb5-6" tabindex="-1"></a></span>
+<span id="cb5-7"><a aria-hidden="true" href="#cb5-7" tabindex="-1"></a><span class="bu">std::</span>uint64_t identidad<span class="op">(</span><span class="bu">std::</span>uint64_t k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> k <span class="op">%</span> M<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-8"><a aria-hidden="true" href="#cb5-8" tabindex="-1"></a><span class="bu">std::</span>uint64_t fibonacci<span class="op">(</span><span class="bu">std::</span>uint64_t k<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> <span class="op">(</span>k <span class="op">*</span> <span class="bn">0x9E3779B97F4A7C15</span><span class="bu">ULL</span><span class="op">)</span> <span class="op">&gt;&gt;</span> <span class="op">(</span><span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span><span class="op">);</span> <span class="op">}</span></span>
+<span id="cb5-9"><a aria-hidden="true" href="#cb5-9" tabindex="-1"></a></span>
+<span id="cb5-10"><a aria-hidden="true" href="#cb5-10" tabindex="-1"></a><span class="dt">int</span> peor_cubo<span class="op">(</span><span class="bu">std::</span>uint64_t <span class="op">(*</span>h<span class="op">)(</span><span class="bu">std::</span>uint64_t<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb5-11"><a aria-hidden="true" href="#cb5-11" tabindex="-1"></a>    <span class="bu">std::</span>array<span class="op">&lt;</span><span class="dt">int</span><span class="op">,</span> M<span class="op">&gt;</span> cuenta<span class="op">{};</span></span>
+<span id="cb5-12"><a aria-hidden="true" href="#cb5-12" tabindex="-1"></a>    <span class="dt">int</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb5-13"><a aria-hidden="true" href="#cb5-13" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="bu">std::</span>uint64_t i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-14"><a aria-hidden="true" href="#cb5-14" tabindex="-1"></a>        <span class="dt">int</span> c <span class="op">=</span> <span class="op">++</span>cuenta<span class="op">[</span>h<span class="op">(</span>i <span class="op">*</span> <span class="dv">1024</span><span class="op">)];</span></span>
+<span id="cb5-15"><a aria-hidden="true" href="#cb5-15" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>c <span class="op">&gt;</span> peor<span class="op">)</span> peor <span class="op">=</span> c<span class="op">;</span></span>
+<span id="cb5-16"><a aria-hidden="true" href="#cb5-16" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-17"><a aria-hidden="true" href="#cb5-17" tabindex="-1"></a>    <span class="cf">return</span> peor<span class="op">;</span></span>
+<span id="cb5-18"><a aria-hidden="true" href="#cb5-18" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb5-19"><a aria-hidden="true" href="#cb5-19" tabindex="-1"></a></span>
+<span id="cb5-20"><a aria-hidden="true" href="#cb5-20" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-21"><a aria-hidden="true" href="#cb5-21" tabindex="-1"></a>    <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"identidad: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>identidad<span class="op">));</span></span>
+<span id="cb5-22"><a aria-hidden="true" href="#cb5-22" tabindex="-1"></a>    <span class="bu">std::</span>printf<span class="op">(</span><span class="st">"fibonacci: el cubo más lleno tiene </span><span class="sc">%d</span><span class="st"> claves</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> peor_cubo<span class="op">(</span>fibonacci<span class="op">));</span></span>
+<span id="cb5-23"><a aria-hidden="true" href="#cb5-23" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-2-b" class="panel" data-lang="rust" id="t0-2" role="tabpanel"><div class="sourceCode" id="cb6"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb6-1"><a aria-hidden="true" href="#cb6-1" tabindex="-1"></a><span class="kw">const</span> M<span class="op">:</span> <span class="dt">u64</span> <span class="op">=</span> <span class="dv">1024</span><span class="op">;</span> <span class="co">// 2^10 cubos</span></span>
+<span id="cb6-2"><a aria-hidden="true" href="#cb6-2" tabindex="-1"></a></span>
+<span id="cb6-3"><a aria-hidden="true" href="#cb6-3" tabindex="-1"></a><span class="kw">fn</span> identidad(k<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span> k <span class="op">%</span> M <span class="op">}</span></span>
+<span id="cb6-4"><a aria-hidden="true" href="#cb6-4" tabindex="-1"></a><span class="kw">fn</span> fibonacci(k<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span> k<span class="op">.</span>wrapping_mul(<span class="dv">0x9E3779B97F4A7C15</span>) <span class="op">&gt;&gt;</span> (<span class="dv">64</span> <span class="op">-</span> <span class="dv">10</span>) <span class="op">}</span></span>
+<span id="cb6-5"><a aria-hidden="true" href="#cb6-5" tabindex="-1"></a></span>
+<span id="cb6-6"><a aria-hidden="true" href="#cb6-6" tabindex="-1"></a><span class="kw">fn</span> peor_cubo(h<span class="op">:</span> <span class="kw">fn</span>(<span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
+<span id="cb6-7"><a aria-hidden="true" href="#cb6-7" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> cuenta <span class="op">=</span> [<span class="dv">0u32</span><span class="op">;</span> M <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span></span>
+<span id="cb6-8"><a aria-hidden="true" href="#cb6-8" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> peor <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-9"><a aria-hidden="true" href="#cb6-9" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="dv">0</span><span class="op">..</span><span class="dv">1000u64</span> <span class="op">{</span></span>
+<span id="cb6-10"><a aria-hidden="true" href="#cb6-10" tabindex="-1"></a>        <span class="kw">let</span> c <span class="op">=</span> <span class="op">&amp;</span><span class="kw">mut</span> cuenta[h(i <span class="op">*</span> <span class="dv">1024</span>) <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span></span>
+<span id="cb6-11"><a aria-hidden="true" href="#cb6-11" tabindex="-1"></a>        <span class="op">*</span>c <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-12"><a aria-hidden="true" href="#cb6-12" tabindex="-1"></a>        peor <span class="op">=</span> peor<span class="op">.</span>max(<span class="op">*</span>c)<span class="op">;</span></span>
+<span id="cb6-13"><a aria-hidden="true" href="#cb6-13" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-14"><a aria-hidden="true" href="#cb6-14" tabindex="-1"></a>    peor</span>
+<span id="cb6-15"><a aria-hidden="true" href="#cb6-15" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb6-16"><a aria-hidden="true" href="#cb6-16" tabindex="-1"></a></span>
+<span id="cb6-17"><a aria-hidden="true" href="#cb6-17" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb6-18"><a aria-hidden="true" href="#cb6-18" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"identidad: el cubo más lleno tiene {} claves"</span><span class="op">,</span> peor_cubo(identidad))<span class="op">;</span></span>
+<span id="cb6-19"><a aria-hidden="true" href="#cb6-19" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"fibonacci: el cubo más lleno tiene {} claves"</span><span class="op">,</span> peor_cubo(fibonacci))<span class="op">;</span></span>
+<span id="cb6-20"><a aria-hidden="true" href="#cb6-20" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div></div>
 <pre class="text salida"><code>identidad: el cubo más lleno tiene 1000 claves
 fibonacci: el cubo más lleno tiene 2 claves</code></pre>
 <p>Observa el <code>wrapping_mul</code> de Rust: en modo debug, <code>*</code> hace <code>panic</code> si desborda; aquí el desbordamiento (aritmética módulo <span class="math inline">\(2^{64}\)</span>) es <strong>intencional</strong>, y hay que decirlo. En C y C++ la multiplicación de enteros sin signo siempre es modular.</p>
@@ -612,6 +732,7 @@ Respuestas
 <li>Implementa la familia <span class="math inline">\(h_{a,b}\)</span> de §4.2 para claves enteras con <span class="math inline">\(p = 2^{61} - 1\)</span> (primo de Mersenne: <span class="math inline">\(x \bmod p\)</span> se calcula sin división). Escribe un test que verifique empíricamente la universalidad para pares de claves fijos.</li>
 <li>Agrega <code>RingQueue::push_front</code> y <code>pop_back</code> (cola doble) y un iterador. En Rust, implementa <code>Iterator</code> y <code>DoubleEndedIterator</code>.</li>
 <li>Implementa una caché LRU de capacidad <span class="math inline">\(k\)</span> con tu <code>HashMap</code> y una lista doble (reutiliza la del lab03 o adapta la de C++). Test contra un oráculo ingenuo.</li>
+<li><strong>Cola con dos pilas (§1.4).</strong> (a) Cuenta por separado cada <code>pop</code> y cada <code>push</code> sobre las pilas, así que pasar un elemento de <code>back</code> a <code>front</code> cuesta 2. Encuentra un potencial con el que toda secuencia de <span class="math inline">\(n\)</span> operaciones desde la cola vacía cueste a lo más <span class="math inline">\(3n\)</span>, y demuéstralo por casos. (b) Con ese mismo costo y versiones persistentes, el adversario hace <span class="math inline">\(m\)</span> <code>push_back</code> y después <span class="math inline">\(k\)</span> <code>pop_front</code>, cada uno desde la misma versión, con <span class="math inline">\(m+k=12\)</span>. ¿Qué <span class="math inline">\(m\)</span> da el costo máximo, y cuánto es? Compáralo con <span class="math inline">\(3n\)</span>. (c) En Rust, escribe la cola sobre dos <code>Vec</code> con <code>pop_front(self)</code> y comprueba que reusar la versión vieja no compila; luego agrega un contador de movimientos y reproduce (b) con <code>clone</code> (¿cuánto cuestan los clones?).</li>
 </ol>
 <hr/>
 <h2 id="referencias">Referencias</h2>
@@ -622,6 +743,7 @@ Respuestas
 <li>Carter, J. L. y Wegman, M. N. (1979). <em>Universal classes of hash functions</em>. JCSS 18(2).</li>
 <li>Crosby, S. A. y Wallach, D. S. (2003). <em>Denial of Service via Algorithmic Complexity Attacks</em>. USENIX Security.</li>
 <li>Aumasson, J.-P. y Bernstein, D. J. (2012). <em>SipHash: a fast short-input PRF</em>.</li>
+<li>Okasaki, C. (1998). <em>Purely Functional Data Structures</em>. Cambridge University Press, caps. 5 y 6.</li>
 </ul>
 </main><footer>algolib · Estructuras de Datos y Algoritmos. Fuente: <code>notas/L04-colas-hashing.md</code>. Regenerar con <code>make html</code>.</footer><script>{
 

@@ -339,7 +339,7 @@ La búsqueda binaria hace $O(\lg n)$ por elemento: $O(n\lg n)$. Se llama *patien
 
 | Entrada | Subproblemas típicos | Ejemplos |
 |---|---|---|
-| Una secuencia | prefijos o sufijos, $O(n)$ | Fibonacci, LIS, cambio de monedas |
+| Una secuencia | prefijos o sufijos, $O(n)$ | Fibonacci, LIS, cambio de monedas, cortar en renglones (§8.1) |
 | Dos secuencias | pares de sufijos, $O(nm)$ | LCS, distancia de edición |
 | Una secuencia, intervalos | subcadenas $[i, j)$, $O(n^2)$ | multiplicación de matrices en cadena, palíndromos |
 | Objetos + capacidad | prefijo × capacidad restante, $O(nW)$ | mochila |
@@ -419,6 +419,186 @@ puntos de código: |a| = 3, distancia = 1
 
 Y aun los puntos de código no son "letras": "ñ" también puede escribirse como "n" + tilde combinante (2 puntos de código), y un emoji con tono de piel son varios. La unidad que un usuario percibe como una letra es el **grupo de grafemas**, y compararlos exige normalizar (Unicode NFC) y segmentar con una biblioteca. Los tests del lab usan solo ASCII, donde las tres nociones coinciden; la lección es saber que en un producto real no coinciden.
 
+### 8.1 Cortar un párrafo en renglones
+
+Todo programa que muestra texto decide dónde termina cada renglón de un párrafo. Muchos procesadores de palabras lo hacen con un **voraz**: meten en el renglón todas las palabras que quepan y pasan al siguiente. TeX, el programa con el que se escribe casi todo el texto matemático, usa programación dinámica, y por eso sus párrafos se ven más parejos.
+
+**El problema.** Hay $n$ palabras con anchos $w_1, \dots, w_n$ (en columnas) y renglones de ancho $L$, con $w_k \le L$ para toda $k$. Entre dos palabras del mismo renglón va un espacio. Si un renglón tiene las palabras $i, \dots, j$, su **ancho** y su **holgura** (lo que sobra a la derecha) son
+$$\text{ancho}(i,j) = w_i + \dots + w_j + (j - i), \qquad h(i,j) = L - \text{ancho}(i,j).$$
+El renglón cabe si $h(i,j) \ge 0$. Cada renglón cuesta $h(i,j)^2$, salvo el último del párrafo, que es gratis (siempre queda corto y no se ve mal). Buscamos los cortes de costo total mínimo. El cuadrado castiga más un renglón muy vacío que dos medio vacíos: holguras $4$ y $4$ cuestan $16 + 16 = 32$, pero $8$ y $0$ cuestan $64$.
+
+**Un ejemplo.** "Pedro mira a Margarita" con $L = 10$; los anchos son $5, 4, 1, 9$.
+
+- *Voraz:* "Pedro mira" mide $5 + 1 + 4 = 10$ y cabe exacto (holgura 0). La "a" ya no cabe ahí ($10 + 1 + 1 = 12$) y empieza el segundo renglón; "Margarita" no cabe junto a ella ($1 + 1 + 9 = 11$), así que la "a" queda sola, con holgura 9. Costo: $0^2 + 9^2 = 81$.
+- *Mejor:* bajar "mira" al segundo renglón. "Pedro" tiene holgura 5 y "mira a" mide 6, holgura 4. Costo: $5^2 + 4^2 = 25 + 16 = 41$.
+
+En ambos casos "Margarita" es el último renglón y no cuesta nada. El voraz elige el primer renglón más barato sin mirar lo que deja para los demás. Igual que en el cambio de monedas (§5.3), eso no basta.
+
+**SRTBOT** (sobre sufijos, como en §3):
+
+- **S:** $x(i)$ = costo mínimo para escribir las palabras $i, \dots, n$, para $1 \le i \le n + 1$.
+- **R:** el primer renglón tiene las palabras $i, \dots, j$ para alguna $j$ que quepa; se prueban todas:
+$$x(i) = \min_{\substack{i \le j \le n \\ h(i,j) \ge 0}} \big(c(i,j) + x(j+1)\big),$$
+  donde $c(i,j)$ es el costo de ese renglón (gratis si es el último):
+$$c(i,j) = \begin{cases} 0 & \text{si } j = n,\\ h(i,j)^2 & \text{si } j < n.\end{cases}$$
+  Con $j = i$ siempre cabe (porque $w_i \le L$), así que el mínimo nunca es vacío.
+- **T:** $i$ decreciente, de $n$ a $1$: $x(i)$ usa $x(j+1)$, con $j + 1 > i$.
+- **B:** $x(n+1) = 0$: sin palabras no hay renglones.
+- **O:** $x(1)$. Para obtener los renglones, se guarda en $p(i)$ el $j$ que dio el mínimo.
+- **T:** $n$ subproblemas con hasta $n$ opciones cada uno, y el ancho se acumula al crecer $j$ ($O(1)$ por opción): $O(n^2)$. Como un renglón con $k$ palabras mide al menos $2k - 1$ (sin palabras vacías), cabe con $k \le (L+1)/2$ a lo más, y el tiempo baja a $O(nL)$.
+
+Es un camino mínimo en un DAG (L10 §3): los vértices son $1, \dots, n+1$ ("el renglón siguiente empieza en la palabra $i$") y cada renglón $i..j$ que cabe es una arista $i \to j + 1$ de peso $c(i,j)$.
+
+**Traza** con "Pedro mira a Margarita" y $L = 10$:
+
+| $i$ | Opciones: renglón $i..j$ (holgura) | $c(i,j) + x(j+1)$ | $x(i)$ | $p(i)$ |
+|---|---|---|---|---|
+| 5 | base | | 0 | |
+| 4 | "Margarita" (último renglón) | $0 + 0 = 0$ | **0** | 4 |
+| 3 | "a" (9) | $81 + 0 = 81$ | **81** | 3 |
+| 2 | "mira" (6); "mira a" (4) | $36 + 81 = 117$; $16 + 0 = 16$ | **16** | 3 |
+| 1 | "Pedro" (5); "Pedro mira" (0) | $25 + 16 = 41$; $0 + 81 = 81$ | **41** | 1 |
+
+Mira la fila $i = 1$: la opción "Pedro mira" tiene el primer renglón más barato (0), pero deja $x(3) = 81$. El voraz solo mira el primer sumando; la PD mira la suma.
+
+**Reconstrucción.** Empiezo en $i = 1$ y salto de renglón en renglón con $p$: $p(1) = 1$ da "Pedro"; sigo en $i = 2$, y $p(2) = 3$ da "mira a"; sigo en $i = 4$, y $p(4) = 4$ da "Margarita"; llego a $i = 5 = n + 1$ y termino.
+
+> **Lema 5.** La relación de cortar en renglones es correcta.
+
+*Demostración.* Fijo un $i$ con $1 \le i \le n$.
+
+**Paso 1. Miro el primer renglón de una solución óptima.** Sea $S$ una manera óptima de escribir las palabras $i, \dots, n$; cuesta $x(i)$. Su primer renglón empieza en la palabra $i$ y termina en alguna palabra $j$, y cabe porque $S$ es válida:
+$$\text{primer renglón de } S = \text{palabras } i, \dots, j, \qquad h(i,j) \ge 0.$$
+
+**Paso 2. Separo el costo en dos partes.** El costo es una suma por renglones. Llamo $S'$ a los renglones de $S$ después del primero: escriben las palabras $j + 1, \dots, n$, y su último renglón es el último del párrafo, así que se cobra igual que en $S$ (si $j = n$, $S'$ está vacío y cuesta 0):
+$$x(i) = c(i,j) + \text{costo}(S').$$
+
+**Paso 3. El resto es óptimo (cortar y pegar).** $S'$ no puede costar menos que $x(j+1)$, que es el mínimo. Si costara más, la cambio por una manera óptima de escribir $j + 1, \dots, n$. El primer renglón no cambia, así que obtengo una solución más barata que $S$, lo cual es imposible porque $S$ es óptima. Entonces $\text{costo}(S') = x(j+1)$:
+$$x(i) = c(i,j) + x(j+1).$$
+
+**Paso 4. El mínimo de la relación es exactamente $x(i)$.** El $j$ del paso 1 es una de las opciones, así que el mínimo es $\le x(i)$. Y cada opción $j'$ es el costo de una solución válida (el renglón $i..j'$ seguido de una óptima para el resto), así que ninguna es menor que el óptimo:
+$$\min_{\substack{i \le j' \le n \\ h(i,j') \ge 0}} \big(c(i,j') + x(j'+1)\big) = x(i).$$
+
+Con el Teorema 2, la tabla calculada en orden topológico da el $x(i)$ correcto para toda $i$. $\blacksquare$
+
+El programa calcula la tabla y sigue los padres para imprimir los renglones (con índices desde 0; las barras marcan el ancho $L = 10$):
+
+::: {.tabs}
+```c
+#include <stdio.h>
+#include <string.h>
+
+#define N 4
+#define L 10
+
+static const char *w[N] = {"Pedro", "mira", "a", "Margarita"};
+
+/* Cost of a line with slack h that ends at word j: the last line is free. */
+static long cost(int h, int j) { return j == N - 1 ? 0 : (long)h * h; }
+
+int main(void) {
+    long x[N + 1]; /* x[i] = min cost of words i..N-1 */
+    int end[N];    /* end[i] = last word of the best first line for words i.. */
+    x[N] = 0;
+    for (int i = N - 1; i >= 0; i--) {
+        x[i] = -1;
+        int width = -1;
+        for (int j = i; j < N; j++) { /* first line = words i..j */
+            width += 1 + (int)strlen(w[j]); /* ASCII: bytes = columns */
+            if (width > L) break;
+            long c = cost(L - width, j) + x[j + 1];
+            if (x[i] < 0 || c < x[i]) { x[i] = c; end[i] = j; }
+        }
+    }
+    printf("PD (costo %ld):\n", x[0]);
+    for (int i = 0; i < N; i = end[i] + 1) { /* follow the parent pointers */
+        int col = 0;
+        putchar('|');
+        for (int k = i; k <= end[i]; k++) col += printf(k == i ? "%s" : " %s", w[k]);
+        printf("%*s|\n", L - col, "");
+    }
+    return 0;
+}
+```
+
+```cpp
+#include <cstdio>
+#include <string>
+#include <vector>
+
+const int L = 10;
+const std::vector<std::string> w = {"Pedro", "mira", "a", "Margarita"};
+const int n = static_cast<int>(w.size());
+
+// Cost of a line with slack h that ends at word j: the last line is free.
+long cost(int h, int j) { return j == n - 1 ? 0 : static_cast<long>(h) * h; }
+
+int main() {
+    std::vector<long> x(n + 1, -1);  // x[i] = min cost of words i..n-1
+    std::vector<int> end(n);         // end[i] = last word of the best first line for words i..
+    x[n] = 0;
+    for (int i = n - 1; i >= 0; --i) {
+        int width = -1;
+        for (int j = i; j < n; ++j) {  // first line = words i..j
+            width += 1 + static_cast<int>(w[j].size());  // ASCII: bytes = columns
+            if (width > L) break;
+            long c = cost(L - width, j) + x[j + 1];
+            if (x[i] < 0 || c < x[i]) { x[i] = c; end[i] = j; }
+        }
+    }
+    std::printf("PD (costo %ld):\n", x[0]);
+    for (int i = 0; i < n; i = end[i] + 1) {  // follow the parent pointers
+        std::string line = w[i];
+        for (int k = i + 1; k <= end[i]; ++k) line += " " + w[k];
+        std::printf("|%-*s|\n", L, line.c_str());
+    }
+}
+```
+
+```rust
+const L: usize = 10;
+const W: [&str; 4] = ["Pedro", "mira", "a", "Margarita"];
+const N: usize = W.len();
+
+// Cost of a line with slack h that ends at word j: the last line is free.
+fn cost(h: usize, j: usize) -> u64 { if j == N - 1 { 0 } else { (h * h) as u64 } }
+
+fn main() {
+    let mut x = [u64::MAX; N + 1]; // x[i] = min cost of words i..N-1
+    let mut end = [0; N]; // end[i] = last word of the best first line for words i..
+    x[N] = 0;
+    for i in (0..N).rev() {
+        let mut width = 0;
+        for j in i..N {
+            // first line = words i..j; len() counts bytes, ASCII: bytes = columns
+            width += W[j].len() + if j > i { 1 } else { 0 };
+            if width > L { break; }
+            let c = cost(L - width, j) + x[j + 1];
+            if c < x[i] { x[i] = c; end[i] = j; }
+        }
+    }
+    println!("PD (costo {}):", x[0]);
+    let mut i = 0;
+    while i < N {
+        // follow the parent pointers
+        println!("|{:<L$}|", W[i..=end[i]].join(" "));
+        i = end[i] + 1;
+    }
+}
+```
+:::
+
+```{.text .salida}
+PD (costo 41):
+|Pedro     |
+|mira a    |
+|Margarita |
+```
+
+**Lo que agrega TeX.** El algoritmo de Knuth y Plass (1981), el de TeX, es esta misma PD con un modelo más fino: los espacios son *pegamento* (*glue*) elástico, la *maldad* (*badness*) de un renglón crece como el cubo de cuánto se estiró, y también se puede cortar en los guiones de la separación silábica, cada uno con una penalización. Minimiza la suma sobre todo el párrafo, así que un cambio al final puede mover cortes del principio, algo que el voraz nunca hace.
+
+**Ancho no es bytes (§8).** El ancho $w_k$ es el número de **columnas** que ocupa la palabra, no su número de bytes: con `strlen`, "año" mide 4 en lugar de 3, y los cortes pueden cambiar (PS, ej. 10). Lo correcto es contar grupos de grafemas, y aun así en una terminal algunos (como los ideogramas chinos) ocupan dos columnas.
+
 ---
 
 ## 9. Guía del Lab 12
@@ -472,6 +652,7 @@ Y aun los puntos de código no son "letras": "ñ" también puede escribirse como
 7. Agrega `knapsack_items` que devuelva qué objetos se eligen.
 8. Implementa la multiplicación de matrices en cadena del ej. 3, con reconstrucción de la parentización.
 9. En Rust, haz `edit_distance` genérica sobre `&[T]` con `T: PartialEq` (como en §8) y úsala sobre bytes, `char`s y palabras (`Vec<&str>` de `split_whitespace`).
+10. **Cortar en renglones (§8.1).** Implementa `break_lines(words, L)` que devuelva el costo mínimo y la palabra donde empieza cada renglón (precondición: cada palabra mide $\le L$). (a) Pruébala contra fuerza bruta, que revisa las $2^{n-1}$ maneras de cortar, con párrafos al azar de $n \le 12$ palabras; compara **costos**, no cortes, porque puede haber empates. (b) Mide el ancho en puntos de código, no en bytes, y da un párrafo con "ñ" en el que contar bytes cambie los cortes.
 
 ---
 
@@ -480,4 +661,5 @@ Y aun los puntos de código no son "letras": "ñ" también puede escribirse como
 - MIT 6.006 (Spring 2020), Lectures 15–18: *Dynamic Programming* (el marco SRTBOT).
 - Bellman, R. (1957). *Dynamic Programming*. Princeton University Press.
 - Hirschberg, D. S. (1975). *A linear space algorithm for computing maximal common subsequences*. CACM 18(6).
+- Knuth, D. E. y Plass, M. F. (1981). *Breaking paragraphs into lines*. Software: Practice and Experience 11(11), 1119–1184. (La versión simplificada de §8.1 es el problema *Printing neatly* de CLRS, que usa el cubo de la holgura en lugar del cuadrado.)
 - The Unicode Standard, Annex #29: *Unicode Text Segmentation* (grupos de grafemas).

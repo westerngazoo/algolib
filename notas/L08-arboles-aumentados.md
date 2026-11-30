@@ -255,9 +255,9 @@ rank(70) = 7, rank(75) = 8, rank(1000) = 15
 
 ---
 
-## 4. Treaps: balance por azar
+## 4. Balance sin alturas: treaps y splay trees
 
-El AVL garantiza la altura con reglas locales y casos. Hay una alternativa mucho más corta de programar que garantiza altura $O(\lg n)$ **en esperanza**.
+El AVL garantiza la altura con reglas locales y casos. Hay dos alternativas mucho más cortas de programar que no guardan alturas: el **treap** (§4.1–4.2), que garantiza altura $O(\lg n)$ **en esperanza**, y el **splay tree** (§4.3, de lectura), que garantiza costo $O(\lg n)$ **amortizado**.
 
 ### 4.1 Definición
 
@@ -294,6 +294,176 @@ La aumentación con `size` es la misma: recalcular `size` en cada nodo al que se
 | Código | rotaciones + 4 casos | `split` + `merge` |
 | Unión/partición de conjuntos | difícil | natural (son `merge`/`split`) |
 | Memoria por nodo | altura (1 byte basta) | prioridad (8 bytes) |
+
+### 4.3 Splay trees: balance por autoajuste
+
+El AVL guarda una altura por nodo y el treap una prioridad. Un **splay tree** (*árbol biselado*; Sleator y Tarjan, 1985) no guarda **nada** extra: es un BST simple que, cada vez que se accede a una clave $x$, la sube hasta la raíz con rotaciones. Esa operación se llama `splay(x)`. Las claves que se usan seguido quedan cerca de la raíz, como los platos de uso diario quedan al frente de la alacena.
+
+No promete $O(\lg n)$ en cada operación, sino **amortizado** (L01 §6.3, con un ajuste en el Teorema 7 porque el árbol no empieza vacío): ninguna secuencia de $m$ accesos cuesta más que $O((m+n)\lg n)$.
+
+#### Los tres casos
+
+Sea $y$ el padre de $x$ y $z$ su abuelo. `splay(x)` repite uno de tres pasos hasta que $x$ es la raíz. Cada rotación es la de L07 §3.
+
+- **Zig** ($y$ es la raíz): una rotación, que sube $x$ sobre $y$. Solo ocurre en el último paso.
+- **Zig-zig** ($x$ e $y$ son hijos del mismo lado): primero se rota en el **abuelo** (sube $y$ sobre $z$) y después en el padre (sube $x$ sobre $y$).
+- **Zig-zag** ($x$ es hijo derecho de $y$ e $y$ es hijo izquierdo de $z$, o al revés): dos rotaciones que suben $x$, primero sobre $y$ y luego sobre $z$.
+
+```
+  zig-zig                          zig-zag
+          z            x               z                x
+         / \          / \             / \             /   \
+        y   D        A   y           y   D           y     z
+       / \     ──▶      / \         / \      ──▶    / \   / \
+      x   C            B   z       A   x           A   B C   D
+     / \                  / \         / \
+    A   B                C   D       B   C
+```
+
+Los subárboles $A$, $B$, $C$, $D$ no cambian por dentro; solo cambian los hijos de $x$, $y$ y $z$. El orden en zig-zig importa: subir $x$ con rotaciones simples, siempre sobre su padre, **no** da la cota (lo vemos en el ejemplo).
+
+#### Un ejemplo con números
+
+Inserto $7, 6, 5, 4, 3, 2, 1$ en un BST simple: queda un camino, con $7$ en la raíz y $1$ a profundidad 6. Ahora accedo a $1$ y hago `splay(1)`. Los tres pasos son zig-zig:
+
+| Paso | Rotaciones | `size(1)` después |
+|---|---|---|
+| 1 | sube 2 sobre 3, luego 1 sobre 2 | 3 |
+| 2 | sube 4 sobre 5, luego 1 sobre 4 | 5 |
+| 3 | sube 6 sobre 7, luego 1 sobre 6 | 7 |
+
+```
+  antes: camino            después de splay(1)
+              7                1
+             /                  \
+            6                    6
+           /                    / \
+          5                    4   7
+         /                    / \
+        4                    2   5
+       /                      \
+      3                        3
+     /
+    2
+   /
+  1
+```
+
+- Fueron **6 rotaciones**: el acceso fue caro.
+- La altura bajó de **6 a 4**. Con un camino de $n$ nodos la altura baja de $n-1$ a cerca de $n/2$ (con $n=1023$, de 1022 a 512): el camino se dobla a la mitad.
+- Si en lugar de eso subo $1$ con 6 rotaciones simples sobre su padre, el resultado es **otro camino** ($1$ y abajo $7, 6, \dots, 2$): la altura sigue en 6, y acceder después a $2$ vuelve a costar 6.
+
+El splay pagó caro, pero dejó el árbol mejor. El potencial mide exactamente ese "mejor".
+
+#### El potencial
+
+Para cada nodo $v$, sea $s(v)$ el número de nodos de su subárbol (es el `size` de §3, pero aquí **no se guarda**: solo existe en el análisis) y
+$$r(v)=\lg s(v).$$
+Sleator y Tarjan llaman a $r(v)$ el *rank* del nodo; no tiene relación con `rank` de §3. El potencial del árbol es la suma sobre todos sus nodos:
+$$\Phi=\sum_{v}r(v).$$
+Como $s(v)\ge1$, cada $r(v)\ge0$, así que $\Phi\ge0$. Un camino tiene $\Phi$ grande y un árbol balanceado, chico. El **costo real** de un splay es su número de rotaciones (bajar hasta $x$ cuesta lo mismo más uno: un nivel por rotación). Como en L01 §6.4(c), el costo amortizado es $\hat c=c+\Delta\Phi$.
+
+*Con números*, en el ejemplo:
+
+- Antes, los tamaños son $1, 2, \dots, 7$: $\Phi=\lg1+\lg2+\dots+\lg7=\lg(7!)=\lg5040\approx12.30$.
+- Después, los tamaños son $7, 6, 4, 2$ y tres hojas de tamaño 1: $\Phi\approx2.81+2.58+2+1=8.39$.
+- $\hat c=6+(8.39-12.30)\approx2.09$. La caída del potencial pagó casi todas las rotaciones.
+- Con las rotaciones simples, $\Phi$ queda en $12.30$: nada paga las 6 rotaciones.
+
+> **Lema 5 (una desigualdad).** Si $a>0$ y $b>0$, entonces $\lg a+\lg b\le2\lg(a+b)-2$.
+
+*Con números:* con $a=1$, $b=3$: $0+1.58\le2\cdot2-2=2$ ✓. Con $a=b=2$: $1+1=2\le2\cdot2-2=2$ ✓ (se alcanza la igualdad cuando $a=b$).
+
+*Demostración.*
+
+**Paso 1. Parto de un cuadrado.** Todo número al cuadrado es $\ge0$:
+$$(a-b)^2\ge0$$
+
+**Paso 2. Desarrollo el binomio.**
+$$a^2-2ab+b^2\ge0$$
+
+**Paso 3. Sumo $4ab$ a los dos lados.** Sumar lo mismo a ambos lados no voltea la desigualdad:
+$$a^2+2ab+b^2\ge4ab$$
+
+**Paso 4. Reconozco el binomio al cuadrado** y leo la desigualdad de derecha a izquierda:
+$$4ab\le(a+b)^2$$
+
+**Paso 5. Saco $\lg$ a los dos lados.** Los dos lados son positivos y $\lg$ es creciente, así que la dirección se conserva:
+$$\lg(4ab)\le\lg\big((a+b)^2\big)$$
+
+**Paso 6. Uso las reglas de L00 §5.3:** $\lg(xy)=\lg x+\lg y$, $\lg4=2$ y $\lg(x^2)=2\lg x$:
+$$2+\lg a+\lg b\le2\lg(a+b)$$
+
+**Paso 7. Resto 2 a los dos lados.**
+$$\lg a+\lg b\le2\lg(a+b)-2\qquad\blacksquare$$
+
+> **Lema 6 (de acceso; Sleator y Tarjan, 1985).** El costo amortizado de `splay(x)` en un árbol con raíz $t$ es a lo más $3\big(r(t)-r(x)\big)+1=O(\lg n)$.
+
+Primero acoto **un** paso. Escribo $s, r$ antes del paso y $s', r'$ después.
+
+*Caso zig-zig* (el representativo). Quiero demostrar $\hat c\le3\big(r'(x)-r(x)\big)$. Uso el dibujo de zig-zig y el Lema 5, que encierro en una caja:
+$$\boxed{\,\lg a+\lg b\le2\lg(a+b)-2\quad(a,b>0)\,}$$
+
+**Paso 1. Escribo el costo amortizado.** Son 2 rotaciones, y solo cambian los subárboles de $x$, $y$, $z$; los demás términos de $\Phi$ no se mueven:
+$$\hat c=2+r'(x)+r'(y)+r'(z)-r(x)-r(y)-r(z)$$
+
+**Paso 2. $x$ hereda el subárbol de $z$.** Después, el subárbol de $x$ tiene los mismos nodos que tenía el de $z$ antes ($x, y, z, A, B, C, D$). Entonces $r'(x)=r(z)$ y se cancelan:
+$$\hat c=2+r'(y)+r'(z)-r(x)-r(y)$$
+
+**Paso 3. Agrando $r'(y)$.** Después, $y$ es hijo de $x$: su subárbol está dentro del de $x$, así que $r'(y)\le r'(x)$. Cambiar un sumando por uno mayor conserva el $\le$:
+$$\hat c\le2+r'(x)+r'(z)-r(x)-r(y)$$
+
+**Paso 4. Agrando $-r(y)$.** Antes, $x$ era hijo de $y$: $r(x)\le r(y)$, es decir, $-r(y)\le-r(x)$:
+$$\hat c\le2+r'(x)+r'(z)-2r(x)$$
+
+**Paso 5. Cuento nodos.** El subárbol de $x$ antes ($x, A, B$) y el de $z$ después ($z, C, D$) no comparten nodos, y juntos con $y$ forman el subárbol de $x$ después:
+$$s(x)+s'(z)+1=s'(x)$$
+
+**Paso 6. Uso la caja** con $a=s(x)$ y $b=s'(z)$; como $\lg s(x)=r(x)$ y $\lg s'(z)=r'(z)$, la caja dice:
+$$\boxed{\,r(x)+r'(z)\le2\lg\big(s(x)+s'(z)\big)-2\,}$$
+
+**Paso 7. Acoto el logaritmo con el paso 5.** Por el paso 5, $s(x)+s'(z)=s'(x)-1<s'(x)$. Como $\lg$ es creciente, la desigualdad se conserva al sacar $\lg$:
+$$\lg\big(s(x)+s'(z)\big)\le\lg s'(x)=r'(x)$$
+
+**Paso 8. Encadeno con el paso 6.** Multiplico el paso 7 por $2>0$, que no voltea la desigualdad, y resto 2: $2\lg\big(s(x)+s'(z)\big)-2\le2r'(x)-2$. Como el lado derecho del paso 6 es menor o igual que esto, el lado izquierdo también lo es:
+$$r(x)+r'(z)\le2r'(x)-2$$
+
+**Paso 9. Despejo $r'(z)$** restando $r(x)$ a los dos lados:
+$$r'(z)\le2r'(x)-r(x)-2$$
+
+**Paso 10. Sustituyo el paso 9 en el paso 4.** Cambiar $r'(z)$ por algo mayor conserva el $\le$:
+$$\hat c\le2+r'(x)+\big(2r'(x)-r(x)-2\big)-2r(x)$$
+
+**Paso 11. Junto términos:** $2-2=0$, $r'(x)+2r'(x)=3r'(x)$ y $-r(x)-2r(x)=-3r(x)$:
+$$\hat c\le3\big(r'(x)-r(x)\big)$$
+
+**Paso 12. Compruebo con el ejemplo.** En el paso 2 de `splay(1)`, $s(1)$ pasa de 3 a 5 y $\Phi$ baja $1.585$: $\hat c=2-1.585=0.415$, y la cota es $3(\lg5-\lg3)\approx2.211$ ✓.
+
+*Caso zig-zag:* la misma cuenta, con la caja aplicada a $s'(y)$ y $s'(z)$, da $\hat c\le2\big(r'(x)-r(x)\big)\le3\big(r'(x)-r(x)\big)$ (Problem Set, ej. 10). *Caso zig:* una sola rotación cambia solo $x$ e $y$, y como $r'(x)=r(y)$ y $r'(y)\le r'(x)$, queda $\hat c=1+r'(y)-r(x)\le1+r'(x)-r(x)\le3\big(r'(x)-r(x)\big)+1$ (la última porque $r'(x)-r(x)\ge0$); ese $+1$ es el del lema, y aparece a lo más una vez.
+
+*La suma se telescopa.* Ahora junto los pasos de un splay completo.
+
+**Paso 1. Pongo nombre a los rangos de $x$.** Sea $r_j$ el valor de $r(x)$ después del paso $j$ del splay, con $r_0=r(x)$ al inicio. Al final $x$ es la raíz con todos los nodos, así que el último es $r_k=r(t)$.
+
+**Paso 2. Sumo las cotas de los $k$ pasos.** Cada paso da $\le3(r_j-r_{j-1})$, más 1 si es el zig:
+$$\sum_{j=1}^{k}\hat c_j\le\sum_{j=1}^{k}3\big(r_j-r_{j-1}\big)+1$$
+
+**Paso 3. La suma es telescópica** (L00 §7.6): cada $r_j$ intermedio aparece una vez con $+$ y una con $-$:
+$$\sum_{j=1}^{k}\hat c_j\le3\big(r_k-r_0\big)+1=3\big(r(t)-r(x)\big)+1$$
+
+**Paso 4. Acoto con $n$.** $r(t)=\lg n$ y $r(x)\ge0$, así que el splay cuesta $\le3\lg n+1$ amortizado. En el ejemplo, $3\lg7+1\approx9.42$, y el costo amortizado fue $2.09$ ✓. $\blacksquare$
+
+#### Qué significa
+
+> **Teorema 7.** En un splay tree de $n$ claves, cualquier secuencia de $m$ accesos cuesta $O\big((m+n)\lg n\big)$.
+
+El trabajo real de un acceso es bajar y subir: rotaciones $+1$; ese $+1$ suma $m$ al total y no cambia la $O$. Se cierra como en L01 §6.4(c), paso 2: $\sum c_i=\sum\hat c_i+\Phi_0-\Phi_m$. Sabemos que $\Phi_m\ge0$. La diferencia con la pila de L01 es que aquí el árbol inicial puede ser cualquiera, así que $\Phi_0$ no es 0: la alcancía empieza con monedas que nadie depositó. Pero cada uno de los $n$ rangos es $\le\lg n$, así que $\Phi_0\le n\lg n$:
+$$\sum_{i=1}^{m}c_i\le m\,(3\lg n+1)+n\lg n=O\big((m+n)\lg n\big).$$
+
+Insertar (como en un BST, y luego splay del nodo nuevo) y borrar también cuestan $O(\lg n)$ amortizado (Sleator y Tarjan, 1985).
+
+- **Más que balanceado.** Sleator y Tarjan demuestran más (*optimalidad estática* si cada clave se accede al menos una vez, y *working set*: lo usado hace poco es barato); que sea óptimo contra **cualquier** BST dinámico sigue abierto.
+- **El precio: leer modifica el árbol.** Una búsqueda hace rotaciones. Es el problema de L11 §6 ("`find` muta"): en C++ `find` no puede ser `const` (salvo con `mutable`, con la misma carrera de datos), y en Rust `get` pide `&mut self`, así que dos hilos no pueden leer a la vez sin un candado. Además, un acceso individual puede costar $\Theta(n)$ (el del ejemplo hizo $n-1$ rotaciones), lo que lo descarta en tiempo real.
 
 ---
 
@@ -380,10 +550,16 @@ El test `ostat_select_rank_logaritmicos` inserta 200 000 claves **en orden** (ex
 8. Implementa conteo de inversiones con tu `OrderStatSet` y verifica contra el conteo de L05 §2 en entradas aleatorias.
 9. Convierte tu treap (o AVL) en un **árbol implícito** que represente una secuencia (L02) con `insert(i, x)`, `erase(i)` y `get(i)` en $O(\lg n)$, usando `size` como índice en lugar de la clave.
 
+**Teoría (splay trees, §4.3)**
+
+10. Demuestra el caso **zig-zag** del Lema 6: si $x$ es hijo derecho de $y$ e $y$ es hijo izquierdo de $z$, el paso zig-zag tiene costo amortizado $\hat c\le2\big(r'(x)-r(x)\big)$, y por lo tanto $\le3\big(r'(x)-r(x)\big)$. Sigue los pasos del caso zig-zig y usa el Lema 5. Compruébalo con el árbol $3\to1\to2$ ($1$ hijo izquierdo de $3$, $2$ hijo derecho de $1$) y `splay(2)`.
+
 ---
 
 ## Referencias
 - CLRS, *Introduction to Algorithms*, 4ª ed.: Cap. 17 (aumentación; 17.1 estadísticos de orden, 17.2 teorema, 17.3 árboles de intervalos).
 - MIT 6.046 (Spring 2015), Lecture 3 (*Treaps*) y Recitation (*Augmentation*).
 - Seidel, R. y Aragon, C. R. (1996). *Randomized search trees*. Algorithmica 16.
+- Sleator, D. D. y Tarjan, R. E. (1985). *Self-adjusting binary search trees*. Journal of the ACM 32(3), 652–686 (splay trees, lema de acceso, optimalidad estática).
+- Stanford CS 166 (*Data Structures*), clases de splay trees (potencial con $r(v)=\lg s(v)$ y lema de acceso).
 - Sedgewick, R. y Wayne, K. *Algorithms*, 4ª ed., §3.3 (BST con `size`, `rank` y `select`).

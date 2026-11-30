@@ -70,6 +70,117 @@ El análisis amortizado es **idéntico** al de L01 §6: el potencial $\Phi = \ma
 
 `std::deque` (C++) y `VecDeque` (Rust) son colas dobles (*deques*) sobre esta idea; `VecDeque` es exactamente un buffer circular.
 
+### 1.4 Otra cola: dos pilas, y la trampa de la persistencia
+
+El buffer circular necesita un arreglo y escribir en cualquier celda. Hay otra cola que solo usa `push` y `pop` de dos pilas. Es la cola de los lenguajes funcionales (Okasaki, 1998, §5.2), y nos muestra un límite del análisis amortizado de L01 §6 que el buffer no deja ver.
+
+**La idea.** Piensa en un escritorio con una bandeja de entrada y una de salida. Lo que llega se apila en la de entrada (`back`). Se atiende siempre el papel de arriba de la de salida (`front`). Cuando la de salida se vacía, se voltea de golpe el montón de entrada sobre ella: el papel de hasta abajo, el más viejo, queda arriba.
+
+```
+push_back(x):  back.push(x)
+pop_front():   si front está vacía:
+                   mientras back no esté vacía:  front.push(back.pop())
+               devolver front.pop()          (precondición: la cola no está vacía)
+```
+
+**Invariante de representación.** La cola, del primero al último, se lee así:
+$$\boxed{\begin{aligned}&\text{cola}=\texttt{front}\ \text{(del tope al fondo)},\\&\qquad\text{y después}\ \texttt{back}\ \text{(del fondo al tope)}\end{aligned}}$$
+`push_back` pone $x$ en el tope de `back`, que es el final de la cola. `pop_front` saca el tope de `front`, que es el primero. Invertir pasa los elementos uno por uno: el fondo de `back` (el más viejo) sale al último y queda en el tope de `front`, así que la cola leída no cambia.
+
+**Traza.** Como costo real $c$ cuento los elementos que se mueven: meter uno, sacar uno o pasar uno de `back` a `front` vale 1. Escribo las pilas con el tope a la derecha.
+
+| # | Operación | `front` | `back` | $c$ |
+|---|---|---|---|---|
+| 1 | `push_back(1)` | [ ] | [1] | 1 |
+| 2 | `push_back(2)` | [ ] | [1, 2] | 1 |
+| 3 | `push_back(3)` | [ ] | [1, 2, 3] | 1 |
+| 4 | `pop_front()` → 1 | [3, 2] | [ ] | 4 |
+| 5 | `push_back(4)` | [3, 2] | [4] | 1 |
+| 6 | `pop_front()` → 2 | [3] | [4] | 1 |
+| 7 | `pop_front()` → 3 | [ ] | [4] | 1 |
+| 8 | `pop_front()` → 4 | [ ] | [ ] | 2 |
+
+En la operación 4, `front` estaba vacía: pasaron el 3, el 2 y el 1 (`front` quedó [3, 2, 1]) y salió el 1, así que $c=3+1=4$. Salieron 1, 2, 3, 4: en orden FIFO ✓. Un solo `pop_front` puede costar $\Theta(n)$, pero en total fueron $1+1+1+4+1+1+1+2=12$ movimientos para 8 operaciones.
+
+> **Teorema (cola con dos pilas).** Desde la cola vacía, toda secuencia de $E$ operaciones `push_back` y $S$ operaciones `pop_front`, con $n=E+S$, cada una aplicada a la cola que dejó la anterior, mueve a lo más $2E+S\le 2n$ elementos. Las dos operaciones son $O(1)$ amortizado.
+
+*Demostración* (método del potencial, L01 §6.4(c)).
+
+**Paso 1. Elijo el potencial.** Cada elemento de `back` todavía tiene que pasar a `front`; le cobro ese movimiento por adelantado, al entrar:
+$$\Phi=\lvert\texttt{back}\rvert$$
+La cola vacía tiene $\Phi(D_0)=0$, y un tamaño nunca es negativo: $\Phi\ge0$ ✓.
+
+**Paso 2. Calculo $\hat c=c+\Delta\Phi$ en cada caso** (la definición de L01 §6.4(c), paso 1).
+
+*Caso 1: `push_back`.* Mueve 1 elemento y `back` crece en 1:
+$$\hat c=1+1=2$$
+
+*Caso 2: `pop_front` con `front` no vacía.* Saca 1 elemento y `back` no cambia:
+$$\hat c=1+0=1$$
+
+*Caso 3: `pop_front` con `front` vacía y $r\ge1$ elementos en `back`.*
+
+- Costo real: pasan $r$ elementos y sale 1, así que $c=r+1$.
+- Antes, $\Phi=r$. Después `back` queda vacía, así que $\Phi'=0$.
+- *Sustituyo* en $\hat c=c+(\Phi'-\Phi)$:
+  $$\hat c=(r+1)+(0-r)$$
+- *Hago las cuentas:* $r-r=0$.
+  $$\hat c=1$$
+
+**La $r$ se cancela:** lo ahorrado al meter los $r$ elementos paga exactamente su paso a `front`. *Con números* (operación 4 de la traza, $r=3$): $\hat c=4+(0-3)=1$ ✓.
+
+**Paso 3. Escribo la hipótesis de la suma telescópica.** En L01 §6.4(c), paso 2, los términos se cancelan porque cada operación empieza donde terminó la anterior. La encierro en una caja, porque más abajo se va a romper:
+$$\boxed{\begin{aligned}&\text{la operación } i \text{ se aplica a } D_{i-1},\\&\qquad\text{el estado que dejó la operación } i-1\end{aligned}}$$
+
+**Paso 4. Uso la suma telescópica.** Con la caja, $\Phi(D_0)=0$ y $\Phi\ge0$, el paso 2 de L01 §6.4(c) da:
+$$\sum_{i=1}^{n}c_i\le\sum_{i=1}^{n}\hat c_i$$
+
+**Paso 5. Sumo las cotas del paso 2.** Cada uno de los $E$ `push_back` aporta 2, y cada uno de los $S$ `pop_front` aporta 1:
+$$\sum_{i=1}^{n}c_i\le 2E+S$$
+
+**Paso 6. Acoto por $2n$.** Cambio $S$ por $2S$, que es mayor o igual porque $S\ge0$, y uso $E+S=n$:
+$$2E+S\le 2E+2S=2n$$
+
+**Paso 7. Compruebo con la traza.** Hubo $E=4$ y $S=4$, así que $2E+S=8+4=12$, y la traza movió exactamente 12 ✓. Sale igual, y no menor, porque la traza termina con $\Phi=0$: todo lo ahorrado se gastó. $\blacksquare$
+
+Si cuentas por separado el `pop` de `back` y el `push` en `front`, pasar un elemento vale 2 y cambian las constantes (Problem Set, ej. 10).
+
+#### La trampa: usar una versión vieja
+
+Una estructura es **persistente** si, después de una operación, la versión anterior sigue existiendo y se puede volver a usar. Con pilas hechas de listas inmutables es natural: `pop_front` no modifica nada, devuelve el elemento y una cola nueva, y la vieja queda intacta.
+
+**Ejemplo.** Meto 1, 2 y 3 en la cola vacía, y llamo $q$ a esa versión: `front` vacía y `back` = [1, 2, 3]. Costó 3. Ahora hago `pop_front` desde $q$; luego otra vez desde $q$, no desde el resultado; y una tercera vez desde $q$. Las tres veces `front` está vacía, se invierten los 3 y sale el 1: cada una cuesta 4.
+$$3+3\cdot4=15$$
+Fueron $E=3$ y $S=3$, y la cuenta $2E+S$ daría 9 ✗. El teorema no se equivocó: su hipótesis no se cumple.
+
+**¿Qué falló?** La caja del paso 3: las tres operaciones se aplicaron a $q$, no al estado que dejó la anterior. El potencial $\Phi(q)=3$ se ahorró una vez y se gastó tres veces. Con el banco de L01 §6.4(b): copiar la libreta del banco no copia el dinero. Cada copia de $q$ cree tener 3 monedas, pero en total solo se depositaron 3.
+
+**El adversario en general.** Con $n=2m$ operaciones: $m$ `push_back` y después $m$ `pop_front`, cada uno desde la misma versión $q$. Cada `pop_front` cuesta $m+1$:
+$$m+m(m+1)=m^2+2m=\frac{n^2}{4}+n=\Theta(n^2)$$
+Con $n=6$ ($m=3$) da $9+6=15$, como en el ejemplo ✓. Con $n=2000$ son $1\,002\,000$ movimientos, contra los 3000 que daría la cuenta $2E+S$.
+
+#### En Rust: un solo dueño protege la cota
+
+Si `pop_front` recibe `&mut self`, cambia la cola en su lugar y la versión vieja deja de existir. Si recibe `self` por valor y devuelve la cola nueva, la llamada **mueve** $q$, y usarla otra vez no compila:
+
+```rust
+fn pop_front(mut self) -> (Option<T>, Queue<T>) // consumes the old version
+
+let (x, q2) = q.pop_front();
+let (y, q3) = q.pop_front(); // error[E0382]: use of moved value: `q`
+```
+
+En los dos casos las versiones forman una sola cadena $D_0\to D_1\to D_2\to\cdots$. Esa cadena es la caja del paso 3, y el compilador la verifica.
+
+Para reusar $q$ hay que pedirlo con `q.clone()`, y aquí importa cuánto cuesta el clon:
+
+- Si las pilas son `Vec`, el clon copia los $m$ elementos. Cuesta casi lo mismo que la inversión que permite repetir ($m$ contra $m+1$), así que el adversario paga por adelantado cada inversión que desperdicia, y la cuenta vuelve a cerrar.
+- Si las versiones **comparten** nodos (pilas como listas con `Rc`, L03 §5.4, o las listas de Haskell, OCaml o Clojure), el clon solo sube contadores de referencias: $O(1)$. Ahí la trampa es real, y cada `pop_front` repetido desde $q$ vuelve a costar $m+1$.
+
+**El arreglo de Okasaki (no lo desarrollamos).** Okasaki (1998, cap. 6) recupera el $O(1)$ amortizado aun con persistencia usando **evaluación perezosa**. Invierte antes, en cuanto `back` tiene más elementos que `front`, y deja la inversión como una *suspensión* que se calcula una sola vez y queda guardada (memoizada) para todas las versiones que la comparten: repetir el `pop_front` desde $q$ ya no repite el trabajo.
+
+**Comparación con el buffer circular.** Las dos colas son $O(1)$ amortizado, pero la operación cara cae en lugares distintos: en el buffer es el `push_back` que crece y copia los $n$ elementos (§1.3); aquí es el `pop_front` que invierte. El buffer da `pop_front` en $O(1)$ en el peor caso y guarda todo en un bloque contiguo; las dos pilas hechas con listas dan `push_back` en $O(1)$ en el peor caso. La ventaja de las dos pilas es que nunca escriben en una celda existente, y por eso son la cola de los lenguajes funcionales, justo donde la persistencia es la regla.
+
 ---
 
 ## 2. El TAD Diccionario
@@ -405,6 +516,7 @@ Toda tabla hash exige: **si $a = b$ entonces $h(a) = h(b)$**. Si defines tu prop
 7. Implementa la familia $h_{a,b}$ de §4.2 para claves enteras con $p = 2^{61} - 1$ (primo de Mersenne: $x \bmod p$ se calcula sin división). Escribe un test que verifique empíricamente la universalidad para pares de claves fijos.
 8. Agrega `RingQueue::push_front` y `pop_back` (cola doble) y un iterador. En Rust, implementa `Iterator` y `DoubleEndedIterator`.
 9. Implementa una caché LRU de capacidad $k$ con tu `HashMap` y una lista doble (reutiliza la del lab03 o adapta la de C++). Test contra un oráculo ingenuo.
+10. **Cola con dos pilas (§1.4).** (a) Cuenta por separado cada `pop` y cada `push` sobre las pilas, así que pasar un elemento de `back` a `front` cuesta 2. Encuentra un potencial con el que toda secuencia de $n$ operaciones desde la cola vacía cueste a lo más $3n$, y demuéstralo por casos. (b) Con ese mismo costo y versiones persistentes, el adversario hace $m$ `push_back` y después $k$ `pop_front`, cada uno desde la misma versión, con $m+k=12$. ¿Qué $m$ da el costo máximo, y cuánto es? Compáralo con $3n$. (c) En Rust, escribe la cola sobre dos `Vec` con `pop_front(self)` y comprueba que reusar la versión vieja no compila; luego agrega un contador de movimientos y reproduce (b) con `clone` (¿cuánto cuestan los clones?).
 
 ---
 
@@ -415,3 +527,4 @@ Toda tabla hash exige: **si $a = b$ entonces $h(a) = h(b)$**. Si defines tu prop
 - Carter, J. L. y Wegman, M. N. (1979). *Universal classes of hash functions*. JCSS 18(2).
 - Crosby, S. A. y Wallach, D. S. (2003). *Denial of Service via Algorithmic Complexity Attacks*. USENIX Security.
 - Aumasson, J.-P. y Bernstein, D. J. (2012). *SipHash: a fast short-input PRF*.
+- Okasaki, C. (1998). *Purely Functional Data Structures*. Cambridge University Press, caps. 5 y 6.
