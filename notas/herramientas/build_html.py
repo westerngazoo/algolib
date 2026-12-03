@@ -77,6 +77,10 @@ PAGES = [  # (archivo md, salida, etiqueta corta, descripción)
      "Tries con conteo por prefijo, consultas de rango, árbol de Fenwick y árbol de segmentos."),
     ("L13-guion-profesor.md", "L13-guion.html", "L13 · Guion del profesor",
      "Una clase y una recitación sobre tries y árboles de rangos. Incluye soluciones del Problem Set 13."),
+    ("L14-primos.md", "L14.html", "L14 · Notas",
+     "Criba de Eratóstenes y segmentada, Miller–Rabin determinista en 64 bits, el siguiente primo y la hipótesis de Riemann."),
+    ("L14-guion-profesor.md", "L14-guion.html", "L14 · Guion del profesor",
+     "Dos clases y una recitación sobre números primos. Incluye soluciones del Problem Set 14."),
 ]
 
 # Las páginas cuya fuente .md no existe (p. ej. el guion del profesor, que no va en el
@@ -406,7 +410,7 @@ def build_index():
 <div class="lessons">{cards}</div>
 <h2 id="como">Cómo funciona cada lección</h2>
 <figure>{ciclo}<figcaption>Notas → lab en C, C++ y Rust (<code>make labNN</code>) → problem set → preguntas de entrevista al cerrar la unidad.</figcaption></figure>
-<p>La librería <code>algolib</code> trae la API y los tests de los 13 labs desde el primer día. Al principio todo aparece como <code>[TODO]</code>; el trabajo del alumno es dejarlo en <code>[ OK ]</code>.</p>
+<p>La librería <code>algolib</code> trae la API y los tests de los 14 labs desde el primer día. Al principio todo aparece como <code>[TODO]</code>; el trabajo del alumno es dejarlo en <code>[ OK ]</code>.</p>
 <pre><code>make lab01        # C, C++ y Rust
 make c-lab01      # solo C
 make cpp-lab01    # solo C++ (AddressSanitizer + UBSan)
@@ -423,6 +427,7 @@ make rust-lab01   # solo Rust</code></pre>
 <tr><td>07–08</td><td>AVL y árboles aumentados</td><td>rotaciones con <code>unique_ptr</code> vs <code>Option&lt;Box&gt;</code></td></tr>
 <tr><td>09–11</td><td>Grafos, caminos mínimos, Union-Find, MST</td><td>recursión profunda; <code>find</code> mutante</td></tr>
 <tr><td>12–13</td><td>Programación dinámica, tries, árboles de rango</td><td>UTF-8 <code>&amp;str</code> vs <code>std::string</code></td></tr>
+<tr><td>14</td><td>Primos</td><td><code>unsigned __int128</code> vs <code>u128</code></td></tr>
 </tbody></table></div>
 """
     page = HEAD.format(title=f"Inicio · {CURSO}", css=CSS)

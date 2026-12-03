@@ -996,6 +996,15 @@ def fenwick_diagrama():
 
 
 
+# Lección 14 --------------------------------------------------------------------------
+def mapa_l14():
+    _mapa("mapa-l14.svg", "Mapa de la lección 14", [
+        [("§1", "Motivación"), ("§2", "Eratóstenes"), ("§3", "Criba segmentada")],
+        [("§4.1–4.3", "Fermat y Carmichael"), ("§4.4–4.6", "Miller–Rabin"), ("§4.7", "mulmod y powmod")],
+        [("§5", "Siguiente primo"), ("§6", "Hipótesis de Riemann"), ("§7–10", "Lab y ejercicios")],
+    ], "§4.4–4.6", "núcleo: testigos de Miller–Rabin")
+
+
 # Gráficas de funciones (L00 §1 y L01 §3.3.8) ------------------------------------------
 def _ejes(b, L, R, T, B, sx, sy, xticks, yticks, ylabel):
     """Ejes con marcas enteras y cuadrícula tenue."""
@@ -1097,3 +1106,4 @@ if __name__ == "__main__":
     mapa_l11(); corte()
     mapa_l12(); tabla_lcs()
     mapa_l13(); trie_diagrama(); fenwick_diagrama()
+    mapa_l14()

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L14 · Notas · Estructuras de Datos y Algoritmos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: apuntes de curso universitario, sobrios y precisos; el guion habla en voz de profesor.
+   IDEA: cuaderno de clase técnico con pizarrón: hoja limpia, recuadros de pizarra verde para lo que se escribe.
+   PICTURE: diagramas SVG propios de cada lección (cotas, arreglos, costos), sobre placa blanca.
+   COLOUR and TYPE: tira cobalto #1240e0, hoja blanca, zonas #eef2ff, acento naranja quemado; Space Grotesk + Inter + JetBrains Mono.
+   LAYOUT: tira de título a todo el ancho, fila de secciones, columna de lectura de 780px; figuras y tablas hasta 900px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b0e17);--ink:light-dark(#111827,#e6e9f2);--muted:light-dark(#5b6270,#9aa3b5);
+ --cob:#1240e0;--cob-ink:light-dark(#1240e0,#8fa8ff);--pale:light-dark(#eef2ff,#141b33);--line:light-dark(#dfe4f2,#252c44);
+ --acc:light-dark(#c2410c,#fb923c);--acc-pale:light-dark(#fff1e6,#2a1a10);--ok:light-dark(#15803d,#4ade80);
+ --chalk-bg:#1f3a2e;--chalk:#eef3e8;--chalk-dim:#a9c2b2;--wood:#7a5a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--cob-ink)}
+.strip{background:var(--cob);color:#fff;padding:clamp(22px,3.5vw,44px) max(5vw,16px) clamp(20px,3vw,34px)}
+.strip .curso{font:600 14px/1.3 'Space Grotesk',sans-serif;opacity:.85;margin:0 0 10px}
+.strip h1{font:700 clamp(30px,4.6vw,48px)/1.06 'Space Grotesk',sans-serif;margin:0;text-wrap:balance;max-width:24ch}
+.strip .desc{margin:14px 0 0;max-width:62ch;opacity:.92;font-size:16px}
+.pages{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pages a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 14px;font-size:14px;line-height:1.3}
+.pages a[aria-current]{background:#fff;color:var(--cob)}
+.pages a:hover{background:rgba(255,255,255,.16)}
+nav.toc{border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav.toc a{flex:none;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 10px;border-radius:8px}
+nav.toc a:hover{background:var(--pale);color:var(--ink)}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+main{max-width:820px;margin:0 auto;padding:28px max(4vw,16px) 80px}
+main h1{font:700 32px/1.1 'Space Grotesk',sans-serif;margin:56px 0 12px;padding-top:18px;border-top:4px solid var(--cob);color:var(--cob-ink)}
+main h2{font:700 26px/1.2 'Space Grotesk',sans-serif;margin:48px 0 10px;text-wrap:balance}
+main h3{font:600 21px/1.25 'Space Grotesk',sans-serif;margin:36px 0 8px}
+main h4{font:600 18px/1.3 'Space Grotesk',sans-serif;margin:28px 0 6px}
+.tiempo{display:inline-block;vertical-align:middle;margin-left:8px;font:500 13px/1 Inter,sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+p,li{max-width:70ch}
+hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+blockquote{margin:16px 0;padding:12px 18px;border-left:4px solid var(--cob);background:var(--pale);border-radius:0 10px 10px 0}
+blockquote p{margin:6px 0}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.88em;background:var(--pale);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre{position:relative;overflow-x:auto;background:light-dark(#f6f7fb,#11162a);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:14px/1.55 'JetBrains Mono',ui-monospace,monospace}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:8px;right:8px;font:600 12px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:7px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin:16px 0;font-size:15px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--pale)}
+figure{margin:26px 0;padding:0}
+figure svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+figcaption{color:var(--muted);font-size:14px;margin-top:8px}
+details{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;color:var(--cob-ink);min-height:28px}
+.callout{margin:16px 0;padding:12px 16px 12px 16px;border-radius:10px;border:1px solid var(--line)}
+.callout>.lbl{display:block;font:700 12px/1.2 Inter,sans-serif;letter-spacing:.02em;margin-bottom:4px}
+.dice{background:light-dark(#f8fafc,#121726);border-left:5px solid var(--ink)}
+.dice>.lbl{color:var(--ink)}
+.pregunta{background:var(--pale);border-left:5px solid var(--cob)}
+.pregunta>.lbl{color:var(--cob-ink)}
+.pregunta+blockquote{margin-top:-10px;border-left-color:var(--ok);background:light-dark(#f0fdf4,#0f1f16)}
+.pregunta+blockquote::before{content:"Respuesta esperada";display:block;font:700 12px Inter,sans-serif;color:var(--ok);margin-bottom:2px}
+.nota{background:light-dark(#fffbea,#211d0c);border-left:5px solid #ca8a04}
+.nota>.lbl{color:light-dark(#a16207,#facc15)}
+.atencion{background:var(--acc-pale);border-left:5px solid var(--acc)}
+.atencion>.lbl{color:var(--acc)}
+.ejercicio{display:inline-block;font:700 12px Inter,sans-serif;color:#fff;background:var(--acc);border-radius:6px;padding:2px 8px;margin-right:6px;vertical-align:2px}
+.moneda{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fde68a,#d97706);vertical-align:-1px;margin-right:4px}
+.pizarra-label{display:table!important;margin:22px 0 0;font:600 13px/1.3 Inter,sans-serif;color:var(--chalk-dim);background:var(--chalk-bg);display:inline-block;padding:6px 12px;border-radius:8px 8px 0 0;border:6px solid var(--wood);border-bottom:0}
+.pizarra-label b{color:#fff}
+pre.pizarra,div.pizarra{margin-top:0;background:var(--chalk-bg);color:var(--chalk);border:6px solid var(--wood);border-radius:0 10px 10px 10px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);font:15px/1.6 'JetBrains Mono',ui-monospace,monospace;padding:16px 18px;overflow-x:auto;white-space:pre}
+table.pizarra{border:6px solid var(--wood);background:var(--chalk-bg);color:var(--chalk);margin-top:0}
+table.pizarra th{background:#2a4a3c;color:#fff}table.pizarra td,table.pizarra th{border-color:#3d5e4f}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+mjx-container:not([display]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:24px 0}
+.lessons a{display:block;text-decoration:none;color:var(--ink);background:var(--pale);border:1px solid var(--line);border-radius:12px;padding:18px}
+.lessons a:hover{border-color:var(--cob)}
+.lessons b{display:block;font:700 19px/1.2 'Space Grotesk',sans-serif;color:var(--cob-ink);margin-bottom:6px}
+.lessons span{color:var(--muted);font-size:15px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding:24px max(5vw,16px)}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}pre.pizarra,div.pizarra{font-size:13px}main h1{font-size:27px}main h2{font-size:23px}}
+
+/* pestañas de código */
+.tabs{margin:20px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#f6f7fb,#11162a)}
+.tablist{display:flex;gap:2px;padding:6px 6px 0;background:var(--pale);border-bottom:1px solid var(--line);overflow-x:auto}
+.tablist button{font:600 14px Inter,sans-serif;color:var(--muted);background:none;border:0;border-radius:8px 8px 0 0;padding:10px 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tablist button[aria-selected=true]{background:light-dark(#f6f7fb,#11162a);color:var(--cob-ink);box-shadow:inset 0 3px 0 var(--cob)}
+.tablist button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.tablist .badge{font:600 11px Inter,sans-serif;color:var(--acc);margin-left:6px}
+.tabs .panel pre{margin:0;border:0;border-radius:0}
+.tabs .panel[hidden]{display:none}
+pre.salida{background:light-dark(#0f172a,#05070d);color:#d1fae5;border-color:#0f172a;margin-top:-8px;padding-top:30px}
+pre.salida::before{content:"Salida";position:absolute;top:8px;left:16px;font:700 11px Inter,sans-serif;color:#6ee7b7;letter-spacing:.03em}
+pre.salida .copy{display:none}
+/* resaltado de sintaxis (clases de pandoc) */
+code span.kw,code span.cf{color:light-dark(#1d4ed8,#93b4ff);font-weight:600}
+code span.dt{color:light-dark(#7c3aed,#c4b5fd)}
+code span.dv,code span.bn,code span.fl,code span.cn{color:light-dark(#b45309,#fbbf24)}
+code span.st,code span.ch,code span.ss,code span.sc{color:light-dark(#047857,#6ee7b7)}
+code span.co,code span.do,code span.cv{color:light-dark(#6b7280,#8b95a7);font-style:italic}
+code span.pp,code span.im,code span.at{color:light-dark(#be185d,#f9a8d4)}
+code span.fu,code span.bu{color:light-dark(#0e7490,#67e8f9)}
+code span.op{color:light-dark(#374151,#cbd5e1)}
+code span.er,code span.al{color:var(--acc)}
+pre.sourceCode a{display:none}
+@media print{nav.toc,.copy,.tablist{display:none}.tabs .panel[hidden]{display:block}.strip{background:none;color:#000}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{enableMenu:false}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+</head><body>
+<header class="strip"><p class="curso">algolib · Estructuras de Datos y Algoritmos</p><h1>Lección 14 — Números primos: cribas y Miller–Rabin</h1><p class="desc">Criba de Eratóstenes y segmentada, Miller–Rabin determinista en 64 bits, el siguiente primo y la hipótesis de Riemann.</p><div class="pages"><a href="index.html">Inicio</a><a href="L00.html">L00 · Prerrequisitos</a><a href="L01.html">L01 · Notas</a><a href="L02.html">L02 · Notas</a><a href="L03.html">L03 · Notas</a><a href="L04.html">L04 · Notas</a><a href="L05.html">L05 · Notas</a><a href="L06.html">L06 · Notas</a><a href="L07.html">L07 · Notas</a><a href="L08.html">L08 · Notas</a><a href="L09.html">L09 · Notas</a><a href="L10.html">L10 · Notas</a><a href="L11.html">L11 · Notas</a><a href="L12.html">L12 · Notas</a><a href="L13.html">L13 · Notas</a><a href="L14.html" aria-current="page">L14 · Notas</a></div></header><nav class="toc" aria-label="Secciones"><div class="scroll"><a href="#objetivos-de-aprendizaje">Objetivos de aprendizaje</a><a href="#mapa-de-la-lección">Mapa de la lección</a><a href="#motivación">1. Motivación</a><a href="#la-criba-de-eratóstenes">2. La criba de Eratóstenes</a><a href="#la-criba-segmentada">3. La criba segmentada</a><a href="#primalidad-sin-criba">4. Primalidad sin criba</a><a href="#el-siguiente-primo">5. El siguiente primo</a><a href="#qué-cambia-si-la-hipótesis-de-riemann-es-cierta">6. ¿Qué cambia si la hipótesis d…</a><a href="#resumen-de-paradigmas-en-este-lab">7. Resumen de paradigmas en este…</a><a href="#guía-del-lab-14">8. Guía del Lab 14</a><a href="#comprueba-tu-comprensión">9. Comprueba tu comprensión</a><a href="#problem-set-14">10. Problem Set 14</a><a href="#referencias">Referencias</a></div></nav><main><blockquote>
+<p><strong>Prerrequisitos:</strong> Lección 0 (§2.3 los primos son infinitos, §3.6 todo <span class="math inline">\(n\ge2\)</span> es producto de primos, §4.4 desbordamiento), Lección 3 (§7 localidad y caché) y Lección 4 (§4.2 hashing universal con un primo <span class="math inline">\(p\)</span>).</p>
+<p><strong>Cómo estudiar esta lección:</strong> haz a mano cada ejemplo con números chicos antes de leer la demostración. Para las potencias módulo <span class="math inline">\(n\)</span>, usa <code>pow(a, e, n)</code> de Python como calculadora: es exactamente el <code>powmod</code> del lab.</p>
+<p><strong>Lab asociado:</strong> <code>lab14</code>: <code>primes_up_to</code>, <code>segmented_primes</code>, <code>mulmod</code>, <code>powmod</code>, <code>is_prime_u64</code> y <code>next_prime</code> (C, C++ y Rust).</p>
+</blockquote>
+<h2 id="objetivos-de-aprendizaje">Objetivos de aprendizaje</h2>
+<p>Al terminar esta lección deberías poder:</p>
+<ol type="1">
+<li>Implementar la <strong>criba de Eratóstenes</strong> con un bit por impar y demostrar su corrección con un invariante.</li>
+<li>Explicar por qué la criba cuesta <span class="math inline">\(O(n\log\log n)\)</span>.</li>
+<li>Implementar la <strong>criba segmentada</strong> y demostrar dónde empieza a tachar cada primo en un segmento.</li>
+<li>Demostrar el lema “<span class="math inline">\(x^2\equiv1\pmod p\Rightarrow x\equiv\pm1\)</span>” y, con él, la prueba de <strong>Miller–Rabin</strong>.</li>
+<li>Escribir <code>mulmod</code> y <code>powmod</code> de 64 bits <strong>sin desbordamiento</strong> en C, C++ y Rust.</li>
+<li>Decir qué cambiaría si la <strong>hipótesis de Riemann</strong> es cierta, y qué no.</li>
+</ol>
+<h2 id="mapa-de-la-lección">Mapa de la lección</h2>
+<figure>
+<svg aria-label="Mapa de la lección 14" fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" role="img" viewbox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+<title>Mapa de la lección 14</title>
+<defs>
+<marker id="ar" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#111827"></path></marker>
+<marker id="arc" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#1240e0"></path></marker>
+<marker id="ara" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"></path></marker>
+</defs>
+<rect fill="#ffffff" height="300" rx="12" width="760"></rect>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="40" y="26"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="54" y="50">§1</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="54" y="70">Motivación</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="290" y="26"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="304" y="50">§2</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="304" y="70">Eratóstenes</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="540" y="26"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="554" y="50">§3</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="554" y="70">Criba segmentada</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="40" y="124"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="54" y="148">§4.7</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="54" y="168">mulmod y powmod</text>
+<rect fill="#1240e0" height="58" rx="10" stroke="#1240e0" stroke-width="2" width="200" x="290" y="124"></rect>
+<text fill="#dbe4ff" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="304" y="148">§4.4–4.6</text>
+<text fill="#ffffff" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="304" y="168">Miller–Rabin</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="540" y="124"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="554" y="148">§4.1–4.3</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="554" y="168">Fermat y Carmichael</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="40" y="222"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="54" y="246">§5</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="54" y="266">Siguiente primo</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="290" y="222"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="304" y="246">§6</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="304" y="266">Hipótesis de Riemann</text>
+<rect fill="#eef2ff" height="58" rx="10" stroke="#1240e0" stroke-width="1.4" width="200" x="540" y="222"></rect>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" x="554" y="246">§7–10</text>
+<text fill="#111827" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" x="554" y="266">Lab y ejercicios</text>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="244" x2="286" y1="55.0" y2="55.0"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="494" x2="536" y1="55.0" y2="55.0"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="640.0" x2="640.0" y1="87" y2="120"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="536" x2="494" y1="153.0" y2="153.0"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="286" x2="244" y1="153.0" y2="153.0"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="140.0" x2="140.0" y1="185" y2="218"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="244" x2="286" y1="251.0" y2="251.0"></line>
+<line marker-end="url(#ar)" stroke="#111827" stroke-width="1.6" x1="494" x2="536" y1="251.0" y2="251.0"></line>
+<text fill="#1240e0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start" x="400.0" y="204">núcleo: testigos de Miller–Rabin</text>
+</svg>
+<figcaption aria-hidden="true">Mapa de la lección 14</figcaption>
+</figure>
+<hr/>
+<h2 id="motivación">1. Motivación</h2>
+<p>En L04 §4.2, el hashing universal necesita un primo <span class="math inline">\(p\)</span> mayor que toda clave, y el problem set usa <span class="math inline">\(p=2^{61}-1\)</span>. Nunca dijimos <strong>de dónde sale</strong> ese primo. Si mañana necesitas otro primo de 61 bits, ¿cómo lo encuentras?</p>
+<p>Hay dos problemas distintos:</p>
+<ul>
+<li><strong>Listar</strong> todos los primos <span class="math inline">\(\le n\)</span>. Sirve cuando <span class="math inline">\(n\)</span> cabe en memoria (<span class="math inline">\(n\approx10^9\)</span>). Lo resuelve una <strong>criba</strong> (§2 y §3).</li>
+<li><strong>Decidir</strong> si <strong>un</strong> número grande <span class="math inline">\(n\)</span> es primo. Con <span class="math inline">\(n\approx2^{61}\)</span> no se puede listar nada antes. Lo resuelve una <strong>prueba de primalidad</strong> (§4).</li>
+</ul>
+<p>Con la prueba, buscar un primo es fácil: probar <span class="math inline">\(x, x+1, x+2,\dots\)</span> hasta acertar (§5).</p>
+<hr/>
+<h2 id="la-criba-de-eratóstenes">2. La criba de Eratóstenes</h2>
+<h3 id="ejemplo-con-n30">2.1 Ejemplo con <span class="math inline">\(n=30\)</span></h3>
+<p>Escribo los números de 2 a 30. Tomo el primer número sin tachar, 2: es primo. Tacho sus múltiplos <strong>desde <span class="math inline">\(2^2=4\)</span></strong>. El siguiente sin tachar es 3: tacho desde <span class="math inline">\(3^2=9\)</span>. Luego 5: tacho desde <span class="math inline">\(5^2=25\)</span>. El siguiente sin tachar es 7, y <span class="math inline">\(7^2=49&gt;30\)</span>: me detengo.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>primo <span class="math inline">\(p\)</span></th>
+<th>tacha (desde <span class="math inline">\(p^2\)</span>, de <span class="math inline">\(p\)</span> en <span class="math inline">\(p\)</span>)</th>
+<th>tachados <strong>nuevos</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>4, 6, 8, …, 30</td>
+<td>los 14 pares</td>
+</tr>
+<tr>
+<td>3</td>
+<td>9, 12, 15, 18, 21, 24, 27, 30</td>
+<td>9, 15, 21, 27</td>
+</tr>
+<tr>
+<td>5</td>
+<td>25, 30</td>
+<td>25</td>
+</tr>
+</tbody>
+</table></div>
+<p>Quedan sin tachar: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29. Son los 10 primos <span class="math inline">\(\le30\)</span>.</p>
+<p>Dos preguntas que hay que responder: ¿por qué basta llegar a <span class="math inline">\(\sqrt{30}\approx5.5\)</span>? ¿Y por qué se puede empezar en <span class="math inline">\(p^2\)</span>?</p>
+<h3 id="el-algoritmo">2.2 El algoritmo</h3>
+<pre><code>criba(n):
+    compuesto[0..n] ← falso
+    para p = 2, 3, … mientras p·p ≤ n:
+        si no compuesto[p]:
+            para m = p², p² + p, p² + 2p, … mientras m ≤ n:
+                compuesto[m] ← verdadero
+    devolver los i en [2, n] con compuesto[i] = falso</code></pre>
+<h3 id="dos-hechos">2.3 Dos hechos</h3>
+<blockquote>
+<p><strong>Hecho A.</strong> Si <span class="math inline">\(m\ge2\)</span> es compuesto, tiene un factor primo <span class="math inline">\(q\le\sqrt m\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> <span class="math inline">\(91=7\cdot13\)</span> y <span class="math inline">\(\sqrt{91}\approx9.5\)</span>; el factor 7 cumple <span class="math inline">\(7\le9.5\)</span>.</p>
+<p><strong>Paso 1. Parto <span class="math inline">\(m\)</span> en dos.</strong> Como <span class="math inline">\(m\)</span> es compuesto, <span class="math inline">\(m=a\cdot b\)</span> con <span class="math inline">\(a\)</span> y <span class="math inline">\(b\)</span> entre 2 y <span class="math inline">\(m-1\)</span>. Los ordeno para que <span class="math inline">\(a\le b\)</span>: <span class="math display">\[m=a\cdot b,\qquad 2\le a\le b\]</span></p>
+<p><strong>Paso 2. Cambio <span class="math inline">\(b\)</span> por <span class="math inline">\(a\)</span>, que es menor o igual.</strong> Como <span class="math inline">\(a&gt;0\)</span>, multiplicar por <span class="math inline">\(a\)</span> no voltea la desigualdad: <span class="math display">\[a\cdot a\le a\cdot b=m\]</span></p>
+<p><strong>Paso 3. Saco raíz.</strong> Los dos lados son positivos y la raíz es creciente: <span class="math display">\[a\le\sqrt m\]</span></p>
+<p><strong>Paso 4. Tomo un primo de <span class="math inline">\(a\)</span>.</strong> Por L00 §3.6, <span class="math inline">\(a\ge2\)</span> es producto de primos; sea <span class="math inline">\(q\)</span> uno de ellos. <span class="math inline">\(q\)</span> divide a <span class="math inline">\(a\)</span>, y <span class="math inline">\(a\)</span> divide a <span class="math inline">\(m\)</span>, así que <span class="math inline">\(q\)</span> divide a <span class="math inline">\(m\)</span>, y además: <span class="math display">\[q\le a\le\sqrt m\qquad\blacksquare\]</span></p>
+<blockquote>
+<p><strong>Hecho B.</strong> Si <span class="math inline">\(p\)</span> es primo y <span class="math inline">\(2\le k&lt;p\)</span>, entonces <span class="math inline">\(kp\)</span> tiene un factor primo <span class="math inline">\(q&lt;p\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> con <span class="math inline">\(p=5\)</span>, los múltiplos <span class="math inline">\(10, 15, 20\)</span> tienen los factores <span class="math inline">\(2, 3, 2\)</span>, todos menores que 5.</p>
+<p><strong>Paso 1. Tomo un primo de <span class="math inline">\(k\)</span>.</strong> <span class="math inline">\(k\ge2\)</span>, así que por L00 §3.6 tiene un factor primo <span class="math inline">\(q\)</span>. Un divisor no pasa del número: <span class="math display">\[q\le k&lt;p\]</span></p>
+<p><strong>Paso 2. <span class="math inline">\(q\)</span> también divide a <span class="math inline">\(kp\)</span></strong>, porque divide a <span class="math inline">\(k\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<h3 id="corrección">2.4 Corrección</h3>
+<blockquote>
+<p><strong>Teorema 1.</strong> Al terminar, <code>compuesto[i]</code> es falso exactamente para los primos <span class="math inline">\(i\in[2,n]\)</span>.</p>
+</blockquote>
+<p><em>Demostración.</em> El invariante, al comenzar la vuelta de <span class="math inline">\(p\)</span>: <span class="math display">\[\boxed{\begin{aligned}&amp;\text{(I1) ningún primo está tachado;}\\&amp;\text{(I2) todo compuesto}\le n\text{ con un factor primo}&lt;p\text{ está tachado.}\end{aligned}}\]</span></p>
+<p><strong>Paso 1. Inicio (<span class="math inline">\(p=2\)</span>).</strong> No hay nada tachado: (I1) vale. No hay primos menores que 2: (I2) no pide nada.</p>
+<p><strong>Paso 2. Si <span class="math inline">\(p\)</span> está sin tachar, es primo.</strong> Si fuera compuesto, por el hecho A tendría un factor primo <span class="math inline">\(q\le\sqrt p&lt;p\)</span>, y por (I2) estaría tachado. No lo está, así que es primo.</p>
+<p><strong>Paso 3. La vuelta conserva (I1).</strong> Solo tacha <span class="math inline">\(m=jp\)</span> con <span class="math inline">\(j\ge p\ge2\)</span>: números con el divisor <span class="math inline">\(p\)</span>, distinto de 1 y de <span class="math inline">\(m\)</span>. Son compuestos.</p>
+<p><strong>Paso 4. La vuelta deja (I2) listo para <span class="math inline">\(p+1\)</span>.</strong> Hay que ver los compuestos <span class="math inline">\(m=kp\)</span> con el <strong>nuevo</strong> factor <span class="math inline">\(p\)</span> (si <span class="math inline">\(p\)</span> no era primo, no hay factor nuevo y no hay nada que hacer).</p>
+<ul>
+<li>Si <span class="math inline">\(k\ge p\)</span>: <span class="math inline">\(m\ge p^2\)</span>, y esta vuelta lo tacha.</li>
+<li>Si <span class="math inline">\(k&lt;p\)</span> (<span class="math inline">\(k\ge2\)</span>, porque <span class="math inline">\(m\ne p\)</span>): por el hecho B, <span class="math inline">\(m\)</span> tiene un factor primo <span class="math inline">\(q&lt;p\)</span>, y por (I2) ya estaba tachado.</li>
+</ul>
+<p>Por eso se puede empezar en <span class="math inline">\(p^2\)</span>.</p>
+<p><strong>Paso 5. Salida.</strong> El ciclo para con el primer <span class="math inline">\(p\)</span> tal que <span class="math inline">\(p^2&gt;n\)</span>, es decir, <span class="math inline">\(p&gt;\sqrt n\)</span>. Sea <span class="math inline">\(m\le n\)</span> compuesto. Por el hecho A tiene un factor primo <span class="math inline">\(q\le\sqrt m\le\sqrt n&lt;p\)</span>, y por (I2) está tachado. Junto con (I1): sin tachar quedan exactamente los primos.</p>
+<p><strong>Paso 6. Compruebo con <span class="math inline">\(n=30\)</span>.</strong> El ciclo para en <span class="math inline">\(p=6\)</span> (<span class="math inline">\(36&gt;30\)</span>). El compuesto 25 tiene el factor <span class="math inline">\(5&lt;6\)</span> y quedó tachado en la vuelta de 5; el 21 tiene el factor <span class="math inline">\(3\)</span> y quedó tachado en la vuelta de 3 ✓. <span class="math inline">\(\blacksquare\)</span></p>
+<h3 id="costo">2.5 Costo</h3>
+<p>El primo <span class="math inline">\(p\)</span> tacha a lo más <span class="math inline">\(n/p\)</span> números. Sumando sobre los primos que hacen vuelta: <span class="math display">\[\text{tachaduras}\le\sum_{p\le\sqrt n}\frac np=n\sum_{p\le\sqrt n}\frac1p.\]</span></p>
+<p>La suma de los inversos de los primos crece <strong>muy</strong> despacio. El <strong>teorema de Mertens</strong> (1874) dice, sin demostrarlo aquí: <span class="math display">\[\sum_{p\le x}\frac1p=\ln\ln x+M+o(1),\qquad M\approx0.2615.\]</span></p>
+<p>Con <span class="math inline">\(x=\sqrt n\)</span>, <span class="math inline">\(\ln\ln\sqrt n=\ln\ln n-\ln2\)</span>. Entonces la criba cuesta <span class="math inline">\(O(n\log\log n)\)</span>. <em>Con números:</em> para <span class="math inline">\(n=10^6\)</span>, la suma sobre <span class="math inline">\(p\le1000\)</span> vale <span class="math inline">\(2.198\)</span> y la fórmula da <span class="math inline">\(\ln\ln1000+0.2615\approx2.194\)</span>. La criba hace <span class="math inline">\(2\,122\,048\)</span> tachaduras: unas <span class="math inline">\(2.1\,n\)</span>. En la práctica, <span class="math inline">\(\log\log n\)</span> es una constante: <span class="math inline">\(\ln\ln10^9\approx3.03\)</span>.</p>
+<h3 id="memoria-un-bit-por-impar">2.6 Memoria: un bit por impar</h3>
+<p>El 2 es el único primo par. Guardo solo los impares <span class="math inline">\(1, 3, 5,\dots\)</span>: el impar <span class="math inline">\(i\)</span> va en la posición <span class="math inline">\(i/2\)</span> (división entera). Y cada posición es <strong>un bit</strong>, no un byte: 64 posiciones por palabra <code>uint64_t</code>. Para <span class="math inline">\(n=10^9\)</span>, un <code>bool</code> por número ocupa 1 GB; un bit por impar, <span class="math inline">\(10^9/2/8\)</span> bytes <span class="math inline">\(=62.5\)</span> MB.</p>
+<p>Con solo impares, el primo <span class="math inline">\(p\)</span> tacha <span class="math inline">\(p^2, p^2+2p, p^2+4p,\dots\)</span>: los múltiplos pares ya no existen en el arreglo.</p>
+<hr/>
+<h2 id="la-criba-segmentada">3. La criba segmentada</h2>
+<h3 id="la-idea">3.1 La idea</h3>
+<p>¿Y si quiero los primos en <span class="math inline">\([10^{12}, 10^{12}+10^6)\)</span>? La criba de §2 necesitaría <span class="math inline">\(10^{12}\)</span> bits. Pero el hecho A dice que, para tachar los compuestos <span class="math inline">\(&lt;b\)</span>, <strong>solo hacen falta los primos <span class="math inline">\(\le\sqrt b\)</span></strong>. Entonces:</p>
+<ol type="1">
+<li>Criba normal hasta <span class="math inline">\(\sqrt b\)</span>: son los <strong>primos base</strong>.</li>
+<li>Un arreglo solo para la ventana <span class="math inline">\([a,b)\)</span>. Cada primo base tacha sus múltiplos <strong>dentro</strong> de la ventana.</li>
+</ol>
+<p>Memoria: <span class="math inline">\(O(\sqrt b+(b-a))\)</span>. Para la ventana de arriba: una criba de <span class="math inline">\(10^6\)</span> números, que da <span class="math inline">\(78\,498\)</span> primos base, y <span class="math inline">\(10^6\)</span> posiciones, en lugar de <span class="math inline">\(10^{12}\)</span>. <strong>Esta es la respuesta a “encontrar primos sin calcular todos los anteriores”.</strong></p>
+<p>Para listar todos los primos <span class="math inline">\(&lt;n\)</span> también conviene: se recorre <span class="math inline">\([0,n)\)</span> en segmentos del tamaño de la caché (L03 §7). Un segmento de 32 KiB, el tamaño típico de la caché L1 de datos, con un bit por impar cubre <span class="math inline">\(32\cdot1024\cdot8\cdot2=524\,288\)</span> números. Todas las tachaduras de un segmento caen en caché, en lugar de saltar por un arreglo de cientos de MB.</p>
+<h3 id="dónde-empieza-a-tachar-p">3.2 ¿Dónde empieza a tachar <span class="math inline">\(p\)</span>?</h3>
+<p>Ejemplo: ventana <span class="math inline">\([100,130)\)</span>. Los primos base son los <span class="math inline">\(\le\sqrt{129}\approx11.4\)</span>: 2, 3, 5, 7, 11.</p>
+<ul>
+<li><span class="math inline">\(p=7\)</span>: el primer múltiplo de 7 que es <span class="math inline">\(\ge100\)</span> es <span class="math inline">\(7\cdot15=105\)</span>. Y <span class="math inline">\(49&lt;105\)</span>. Empieza en 105.</li>
+<li><span class="math inline">\(p=11\)</span>: el primer múltiplo de 11 que es <span class="math inline">\(\ge100\)</span> es <span class="math inline">\(11\cdot10=110\)</span>. Pero <span class="math inline">\(11^2=121\)</span>, y 110 ya lo tachan el 2 y el 5. Empieza en 121.</li>
+</ul>
+<blockquote>
+<p><strong>Lema 2.</strong> El primer número que <span class="math inline">\(p\)</span> debe tachar en <span class="math inline">\([a,b)\)</span> es <span class="math inline">\(\max\big(p^2,\ \lceil a/p\rceil\cdot p\big)\)</span>.</p>
+</blockquote>
+<p><strong>Paso 1. Lo que pido.</strong> Busco el menor <span class="math inline">\(m\)</span> que cumpla tres cosas: <span class="math inline">\(m\)</span> es múltiplo de <span class="math inline">\(p\)</span>, <span class="math inline">\(m\ge a\)</span> (está en la ventana) y <span class="math inline">\(m\ge p^2\)</span> (por el paso 4 del Teorema 1, antes de <span class="math inline">\(p^2\)</span> no hace falta tachar; y <span class="math inline">\(p\)</span> mismo <strong>no</strong> debe tacharse, porque es primo).</p>
+<p><strong>Paso 2. Escribo los múltiplos.</strong> Los múltiplos de <span class="math inline">\(p\)</span> son <span class="math inline">\(jp\)</span> con <span class="math inline">\(j\)</span> entero. Traduzco las dos condiciones a <span class="math inline">\(j\)</span>: <span class="math display">\[jp\ge a\iff j\ge\frac ap\qquad\qquad jp\ge p^2\iff j\ge p\]</span> Dividir entre <span class="math inline">\(p&gt;0\)</span> no voltea las desigualdades.</p>
+<p><strong>Paso 3. Paso a enteros.</strong> <span class="math inline">\(j\)</span> es entero, y el menor entero <span class="math inline">\(\ge a/p\)</span> es, por definición, <span class="math inline">\(\lceil a/p\rceil\)</span> (L00 §6.1): <span class="math display">\[j\ge\lceil a/p\rceil\quad\text{y}\quad j\ge p\]</span></p>
+<p><strong>Paso 4. Junto las dos.</strong> Un <span class="math inline">\(j\)</span> que es mayor o igual que dos números es mayor o igual que el mayor de ellos. El menor <span class="math inline">\(j\)</span> posible es: <span class="math display">\[j=\max\big(p,\ \lceil a/p\rceil\big)\]</span></p>
+<p><strong>Paso 5. Multiplico por <span class="math inline">\(p&gt;0\)</span></strong>, que conserva el orden y entra al <span class="math inline">\(\max\)</span>: <span class="math display">\[m=\max\big(p^2,\ \lceil a/p\rceil\cdot p\big)\qquad\blacksquare\]</span></p>
+<p><strong>Paso 6. Compruebo.</strong> <span class="math inline">\(p=7\)</span>, <span class="math inline">\(a=100\)</span>: <span class="math inline">\(\lceil100/7\rceil=\lceil14.3\rceil=15\)</span>, <span class="math inline">\(\max(49,105)=105\)</span> ✓. <span class="math inline">\(p=11\)</span>: <span class="math inline">\(\lceil100/11\rceil=10\)</span>, <span class="math inline">\(\max(121,110)=121\)</span> ✓.</p>
+<h3 id="el-programa">3.3 El programa</h3>
+<p>El programa saca los primos base con la criba de §2 y luego tacha la ventana de §3.2. (Usa un <code>bool</code> por número para que se lea fácil; el lab usa bits.)</p>
+<div class="tabs"><div aria-label="Lenguaje" class="tablist" role="tablist"><button aria-controls="t0-0" aria-selected="false" data-lang="c" id="t0-0-b" role="tab" tabindex="-1" type="button">C</button><button aria-controls="t0-1" aria-selected="false" data-lang="cpp" id="t0-1-b" role="tab" tabindex="-1" type="button">C++</button><button aria-controls="t0-2" aria-selected="false" data-lang="rust" id="t0-2-b" role="tab" tabindex="-1" type="button">Rust</button></div><div aria-labelledby="t0-0-b" class="panel" data-lang="c" id="t0-0" role="tabpanel"><div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a aria-hidden="true" href="#cb2-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;inttypes.h&gt;</span></span>
+<span id="cb2-2"><a aria-hidden="true" href="#cb2-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
+<span id="cb2-3"><a aria-hidden="true" href="#cb2-3" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;string.h&gt;</span></span>
+<span id="cb2-4"><a aria-hidden="true" href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a aria-hidden="true" href="#cb2-5" tabindex="-1"></a><span class="co">/* compuesto[i] = 1 si i quedó tachado; criba de 0..n */</span></span>
+<span id="cb2-6"><a aria-hidden="true" href="#cb2-6" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> criba<span class="op">(</span><span class="dt">uint64_t</span> n<span class="op">,</span> <span class="dt">unsigned</span> <span class="dt">char</span> <span class="op">*</span>compuesto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-7"><a aria-hidden="true" href="#cb2-7" tabindex="-1"></a>    memset<span class="op">(</span>compuesto<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> n <span class="op">+</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb2-8"><a aria-hidden="true" href="#cb2-8" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> p <span class="op">=</span> <span class="dv">2</span><span class="op">;</span> p <span class="op">*</span> p <span class="op">&lt;=</span> n<span class="op">;</span> p<span class="op">++)</span></span>
+<span id="cb2-9"><a aria-hidden="true" href="#cb2-9" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>compuesto<span class="op">[</span>p<span class="op">])</span></span>
+<span id="cb2-10"><a aria-hidden="true" href="#cb2-10" tabindex="-1"></a>            <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> m <span class="op">=</span> p <span class="op">*</span> p<span class="op">;</span> m <span class="op">&lt;=</span> n<span class="op">;</span> m <span class="op">+=</span> p<span class="op">)</span> compuesto<span class="op">[</span>m<span class="op">]</span> <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-11"><a aria-hidden="true" href="#cb2-11" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-12"><a aria-hidden="true" href="#cb2-12" tabindex="-1"></a></span>
+<span id="cb2-13"><a aria-hidden="true" href="#cb2-13" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-14"><a aria-hidden="true" href="#cb2-14" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">uint64_t</span> a <span class="op">=</span> <span class="dv">100</span><span class="op">,</span> b <span class="op">=</span> <span class="dv">130</span><span class="op">;</span></span>
+<span id="cb2-15"><a aria-hidden="true" href="#cb2-15" tabindex="-1"></a>    <span class="dt">uint64_t</span> raiz <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-16"><a aria-hidden="true" href="#cb2-16" tabindex="-1"></a>    <span class="cf">while</span> <span class="op">((</span>raiz <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span>raiz <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">&lt;</span> b<span class="op">)</span> raiz<span class="op">++;</span>   <span class="co">/* piso de la raíz de b - 1 */</span></span>
+<span id="cb2-17"><a aria-hidden="true" href="#cb2-17" tabindex="-1"></a>    <span class="dt">unsigned</span> <span class="dt">char</span> base<span class="op">[</span><span class="dv">64</span><span class="op">],</span> seg<span class="op">[</span><span class="dv">30</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">0</span><span class="op">};</span>        <span class="co">/* seg[i] es el número a + i */</span></span>
+<span id="cb2-18"><a aria-hidden="true" href="#cb2-18" tabindex="-1"></a>    criba<span class="op">(</span>raiz<span class="op">,</span> base<span class="op">);</span></span>
+<span id="cb2-19"><a aria-hidden="true" href="#cb2-19" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"ventana [%"</span> PRIu64 <span class="st">", %"</span> PRIu64 <span class="st">"), primos base &lt;= %"</span> PRIu64 <span class="st">":</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> a<span class="op">,</span> b<span class="op">,</span> raiz<span class="op">);</span></span>
+<span id="cb2-20"><a aria-hidden="true" href="#cb2-20" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> p <span class="op">=</span> <span class="dv">2</span><span class="op">;</span> p <span class="op">&lt;=</span> raiz<span class="op">;</span> p<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb2-21"><a aria-hidden="true" href="#cb2-21" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>base<span class="op">[</span>p<span class="op">])</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb2-22"><a aria-hidden="true" href="#cb2-22" tabindex="-1"></a>        <span class="dt">uint64_t</span> primero <span class="op">=</span> <span class="op">(</span>a <span class="op">/</span> p <span class="op">+</span> <span class="op">(</span>a <span class="op">%</span> p <span class="op">!=</span> <span class="dv">0</span><span class="op">))</span> <span class="op">*</span> p<span class="op">;</span>   <span class="co">/* techo(a/p)·p */</span></span>
+<span id="cb2-23"><a aria-hidden="true" href="#cb2-23" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>primero <span class="op">&lt;</span> p <span class="op">*</span> p<span class="op">)</span> primero <span class="op">=</span> p <span class="op">*</span> p<span class="op">;</span></span>
+<span id="cb2-24"><a aria-hidden="true" href="#cb2-24" tabindex="-1"></a>        printf<span class="op">(</span><span class="st">"  p = %"</span> PRIu64 <span class="st">": empieza en %"</span> PRIu64 <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> p<span class="op">,</span> primero<span class="op">);</span></span>
+<span id="cb2-25"><a aria-hidden="true" href="#cb2-25" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> m <span class="op">=</span> primero<span class="op">;</span> m <span class="op">&lt;</span> b<span class="op">;</span> m <span class="op">+=</span> p<span class="op">)</span> seg<span class="op">[</span>m <span class="op">-</span> a<span class="op">]</span> <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-26"><a aria-hidden="true" href="#cb2-26" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-27"><a aria-hidden="true" href="#cb2-27" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"primos en [%"</span> PRIu64 <span class="st">", %"</span> PRIu64 <span class="st">"):"</span><span class="op">,</span> a<span class="op">,</span> b<span class="op">);</span></span>
+<span id="cb2-28"><a aria-hidden="true" href="#cb2-28" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> b <span class="op">-</span> a<span class="op">;</span> i<span class="op">++)</span> <span class="cf">if</span> <span class="op">(!</span>seg<span class="op">[</span>i<span class="op">]</span> <span class="op">&amp;&amp;</span> a <span class="op">+</span> i <span class="op">&gt;=</span> <span class="dv">2</span><span class="op">)</span> printf<span class="op">(</span><span class="st">" %"</span> PRIu64<span class="op">,</span> a <span class="op">+</span> i<span class="op">);</span></span>
+<span id="cb2-29"><a aria-hidden="true" href="#cb2-29" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">);</span></span>
+<span id="cb2-30"><a aria-hidden="true" href="#cb2-30" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-31"><a aria-hidden="true" href="#cb2-31" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-1-b" class="panel" data-lang="cpp" id="t0-1" role="tabpanel"><div class="sourceCode" id="cb3"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdint&gt;</span></span>
+<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb3-3"><a aria-hidden="true" href="#cb3-3" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;vector&gt;</span></span>
+<span id="cb3-4"><a aria-hidden="true" href="#cb3-4" tabindex="-1"></a></span>
+<span id="cb3-5"><a aria-hidden="true" href="#cb3-5" tabindex="-1"></a><span class="kw">using</span> u64 <span class="op">=</span> <span class="bu">std::</span>uint64_t<span class="op">;</span></span>
+<span id="cb3-6"><a aria-hidden="true" href="#cb3-6" tabindex="-1"></a></span>
+<span id="cb3-7"><a aria-hidden="true" href="#cb3-7" tabindex="-1"></a><span class="co">// compuesto[i] = true si i quedó tachado; criba de 0..n</span></span>
+<span id="cb3-8"><a aria-hidden="true" href="#cb3-8" tabindex="-1"></a><span class="bu">std::</span>vector<span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;</span> criba<span class="op">(</span>u64 n<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-9"><a aria-hidden="true" href="#cb3-9" tabindex="-1"></a>    <span class="bu">std::</span>vector<span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;</span> compuesto<span class="op">(</span>n <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
+<span id="cb3-10"><a aria-hidden="true" href="#cb3-10" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>u64 p <span class="op">=</span> <span class="dv">2</span><span class="op">;</span> p <span class="op">*</span> p <span class="op">&lt;=</span> n<span class="op">;</span> <span class="op">++</span>p<span class="op">)</span></span>
+<span id="cb3-11"><a aria-hidden="true" href="#cb3-11" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>compuesto<span class="op">[</span>p<span class="op">])</span></span>
+<span id="cb3-12"><a aria-hidden="true" href="#cb3-12" tabindex="-1"></a>            <span class="cf">for</span> <span class="op">(</span>u64 m <span class="op">=</span> p <span class="op">*</span> p<span class="op">;</span> m <span class="op">&lt;=</span> n<span class="op">;</span> m <span class="op">+=</span> p<span class="op">)</span> compuesto<span class="op">[</span>m<span class="op">]</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb3-13"><a aria-hidden="true" href="#cb3-13" tabindex="-1"></a>    <span class="cf">return</span> compuesto<span class="op">;</span></span>
+<span id="cb3-14"><a aria-hidden="true" href="#cb3-14" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-15"><a aria-hidden="true" href="#cb3-15" tabindex="-1"></a></span>
+<span id="cb3-16"><a aria-hidden="true" href="#cb3-16" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-17"><a aria-hidden="true" href="#cb3-17" tabindex="-1"></a>    <span class="at">const</span> u64 a <span class="op">=</span> <span class="dv">100</span><span class="op">,</span> b <span class="op">=</span> <span class="dv">130</span><span class="op">;</span></span>
+<span id="cb3-18"><a aria-hidden="true" href="#cb3-18" tabindex="-1"></a>    u64 raiz <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb3-19"><a aria-hidden="true" href="#cb3-19" tabindex="-1"></a>    <span class="cf">while</span> <span class="op">((</span>raiz <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span>raiz <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">&lt;</span> b<span class="op">)</span> <span class="op">++</span>raiz<span class="op">;</span>   <span class="co">// piso de la raíz de b - 1</span></span>
+<span id="cb3-20"><a aria-hidden="true" href="#cb3-20" tabindex="-1"></a>    <span class="kw">auto</span> base <span class="op">=</span> criba<span class="op">(</span>raiz<span class="op">);</span></span>
+<span id="cb3-21"><a aria-hidden="true" href="#cb3-21" tabindex="-1"></a>    <span class="bu">std::</span>vector<span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;</span> seg<span class="op">(</span>b <span class="op">-</span> a<span class="op">,</span> <span class="kw">false</span><span class="op">);</span>           <span class="co">// seg[i] es el número a + i</span></span>
+<span id="cb3-22"><a aria-hidden="true" href="#cb3-22" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">"ventana ["</span> <span class="op">&lt;&lt;</span> a <span class="op">&lt;&lt;</span> <span class="st">", "</span> <span class="op">&lt;&lt;</span> b <span class="op">&lt;&lt;</span> <span class="st">"), primos base &lt;= "</span> <span class="op">&lt;&lt;</span> raiz <span class="op">&lt;&lt;</span> <span class="st">":</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb3-23"><a aria-hidden="true" href="#cb3-23" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>u64 p <span class="op">=</span> <span class="dv">2</span><span class="op">;</span> p <span class="op">&lt;=</span> raiz<span class="op">;</span> <span class="op">++</span>p<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-24"><a aria-hidden="true" href="#cb3-24" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>base<span class="op">[</span>p<span class="op">])</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb3-25"><a aria-hidden="true" href="#cb3-25" tabindex="-1"></a>        u64 primero <span class="op">=</span> <span class="op">(</span>a <span class="op">/</span> p <span class="op">+</span> <span class="op">(</span>a <span class="op">%</span> p <span class="op">!=</span> <span class="dv">0</span><span class="op">))</span> <span class="op">*</span> p<span class="op">;</span>   <span class="co">// techo(a/p)·p</span></span>
+<span id="cb3-26"><a aria-hidden="true" href="#cb3-26" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>primero <span class="op">&lt;</span> p <span class="op">*</span> p<span class="op">)</span> primero <span class="op">=</span> p <span class="op">*</span> p<span class="op">;</span></span>
+<span id="cb3-27"><a aria-hidden="true" href="#cb3-27" tabindex="-1"></a>        <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">"  p = "</span> <span class="op">&lt;&lt;</span> p <span class="op">&lt;&lt;</span> <span class="st">": empieza en "</span> <span class="op">&lt;&lt;</span> primero <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb3-28"><a aria-hidden="true" href="#cb3-28" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span>u64 m <span class="op">=</span> primero<span class="op">;</span> m <span class="op">&lt;</span> b<span class="op">;</span> m <span class="op">+=</span> p<span class="op">)</span> seg<span class="op">[</span>m <span class="op">-</span> a<span class="op">]</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb3-29"><a aria-hidden="true" href="#cb3-29" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-30"><a aria-hidden="true" href="#cb3-30" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">"primos en ["</span> <span class="op">&lt;&lt;</span> a <span class="op">&lt;&lt;</span> <span class="st">", "</span> <span class="op">&lt;&lt;</span> b <span class="op">&lt;&lt;</span> <span class="st">"):"</span><span class="op">;</span></span>
+<span id="cb3-31"><a aria-hidden="true" href="#cb3-31" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>u64 i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> b <span class="op">-</span> a<span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="cf">if</span> <span class="op">(!</span>seg<span class="op">[</span>i<span class="op">]</span> <span class="op">&amp;&amp;</span> a <span class="op">+</span> i <span class="op">&gt;=</span> <span class="dv">2</span><span class="op">)</span> <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="ch">' '</span> <span class="op">&lt;&lt;</span> a <span class="op">+</span> i<span class="op">;</span></span>
+<span id="cb3-32"><a aria-hidden="true" href="#cb3-32" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb3-33"><a aria-hidden="true" href="#cb3-33" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t0-2-b" class="panel" data-lang="rust" id="t0-2" role="tabpanel"><div class="sourceCode" id="cb4"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb4-1"><a aria-hidden="true" href="#cb4-1" tabindex="-1"></a><span class="co">// compuesto[i] = true si i quedó tachado; criba de 0..n</span></span>
+<span id="cb4-2"><a aria-hidden="true" href="#cb4-2" tabindex="-1"></a><span class="kw">fn</span> criba(n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">Vec</span><span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb4-3"><a aria-hidden="true" href="#cb4-3" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> compuesto <span class="op">=</span> <span class="pp">vec!</span>[<span class="cn">false</span><span class="op">;</span> (n <span class="op">+</span> <span class="dv">1</span>) <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span></span>
+<span id="cb4-4"><a aria-hidden="true" href="#cb4-4" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> p <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb4-5"><a aria-hidden="true" href="#cb4-5" tabindex="-1"></a>    <span class="cf">while</span> p <span class="op">*</span> p <span class="op">&lt;=</span> n <span class="op">{</span></span>
+<span id="cb4-6"><a aria-hidden="true" href="#cb4-6" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">!</span>compuesto[p <span class="kw">as</span> <span class="dt">usize</span>] <span class="op">{</span></span>
+<span id="cb4-7"><a aria-hidden="true" href="#cb4-7" tabindex="-1"></a>            <span class="kw">let</span> <span class="kw">mut</span> m <span class="op">=</span> p <span class="op">*</span> p<span class="op">;</span></span>
+<span id="cb4-8"><a aria-hidden="true" href="#cb4-8" tabindex="-1"></a>            <span class="cf">while</span> m <span class="op">&lt;=</span> n <span class="op">{</span> compuesto[m <span class="kw">as</span> <span class="dt">usize</span>] <span class="op">=</span> <span class="cn">true</span><span class="op">;</span> m <span class="op">+=</span> p<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-9"><a aria-hidden="true" href="#cb4-9" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-10"><a aria-hidden="true" href="#cb4-10" tabindex="-1"></a>        p <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb4-11"><a aria-hidden="true" href="#cb4-11" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-12"><a aria-hidden="true" href="#cb4-12" tabindex="-1"></a>    compuesto</span>
+<span id="cb4-13"><a aria-hidden="true" href="#cb4-13" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb4-14"><a aria-hidden="true" href="#cb4-14" tabindex="-1"></a></span>
+<span id="cb4-15"><a aria-hidden="true" href="#cb4-15" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb4-16"><a aria-hidden="true" href="#cb4-16" tabindex="-1"></a>    <span class="kw">let</span> (a<span class="op">,</span> b) <span class="op">=</span> (<span class="dv">100u64</span><span class="op">,</span> <span class="dv">130u64</span>)<span class="op">;</span></span>
+<span id="cb4-17"><a aria-hidden="true" href="#cb4-17" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> raiz <span class="op">=</span> <span class="dv">0u64</span><span class="op">;</span></span>
+<span id="cb4-18"><a aria-hidden="true" href="#cb4-18" tabindex="-1"></a>    <span class="cf">while</span> (raiz <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> (raiz <span class="op">+</span> <span class="dv">1</span>) <span class="op">&lt;</span> b <span class="op">{</span> raiz <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span> <span class="op">}</span> <span class="co">// piso de la raíz de b - 1</span></span>
+<span id="cb4-19"><a aria-hidden="true" href="#cb4-19" tabindex="-1"></a>    <span class="kw">let</span> base <span class="op">=</span> criba(raiz)<span class="op">;</span></span>
+<span id="cb4-20"><a aria-hidden="true" href="#cb4-20" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> seg <span class="op">=</span> <span class="pp">vec!</span>[<span class="cn">false</span><span class="op">;</span> (b <span class="op">-</span> a) <span class="kw">as</span> <span class="dt">usize</span>]<span class="op">;</span> <span class="co">// seg[i] es el número a + i</span></span>
+<span id="cb4-21"><a aria-hidden="true" href="#cb4-21" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"ventana [{a}, {b}), primos base &lt;= {raiz}:"</span>)<span class="op">;</span></span>
+<span id="cb4-22"><a aria-hidden="true" href="#cb4-22" tabindex="-1"></a>    <span class="cf">for</span> p <span class="kw">in</span> <span class="dv">2</span><span class="op">..=</span>raiz <span class="op">{</span></span>
+<span id="cb4-23"><a aria-hidden="true" href="#cb4-23" tabindex="-1"></a>        <span class="cf">if</span> base[p <span class="kw">as</span> <span class="dt">usize</span>] <span class="op">{</span> <span class="cf">continue</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-24"><a aria-hidden="true" href="#cb4-24" tabindex="-1"></a>        <span class="kw">let</span> primero <span class="op">=</span> (a<span class="op">.</span>div_ceil(p) <span class="op">*</span> p)<span class="op">.</span>max(p <span class="op">*</span> p)<span class="op">;</span> <span class="co">// max(techo(a/p)·p, p²)</span></span>
+<span id="cb4-25"><a aria-hidden="true" href="#cb4-25" tabindex="-1"></a>        <span class="pp">println!</span>(<span class="st">"  p = {p}: empieza en {primero}"</span>)<span class="op">;</span></span>
+<span id="cb4-26"><a aria-hidden="true" href="#cb4-26" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">mut</span> m <span class="op">=</span> primero<span class="op">;</span></span>
+<span id="cb4-27"><a aria-hidden="true" href="#cb4-27" tabindex="-1"></a>        <span class="cf">while</span> m <span class="op">&lt;</span> b <span class="op">{</span> seg[(m <span class="op">-</span> a) <span class="kw">as</span> <span class="dt">usize</span>] <span class="op">=</span> <span class="cn">true</span><span class="op">;</span> m <span class="op">+=</span> p<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-28"><a aria-hidden="true" href="#cb4-28" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-29"><a aria-hidden="true" href="#cb4-29" tabindex="-1"></a>    <span class="pp">print!</span>(<span class="st">"primos en [{a}, {b}):"</span>)<span class="op">;</span></span>
+<span id="cb4-30"><a aria-hidden="true" href="#cb4-30" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="dv">0</span><span class="op">..</span>b <span class="op">-</span> a <span class="op">{</span> <span class="cf">if</span> <span class="op">!</span>seg[i <span class="kw">as</span> <span class="dt">usize</span>] <span class="op">&amp;&amp;</span> a <span class="op">+</span> i <span class="op">&gt;=</span> <span class="dv">2</span> <span class="op">{</span> <span class="pp">print!</span>(<span class="st">" {}"</span><span class="op">,</span> a <span class="op">+</span> i)<span class="op">;</span> <span class="op">}</span> <span class="op">}</span></span>
+<span id="cb4-31"><a aria-hidden="true" href="#cb4-31" tabindex="-1"></a>    <span class="pp">println!</span>()<span class="op">;</span></span>
+<span id="cb4-32"><a aria-hidden="true" href="#cb4-32" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div></div>
+<pre class="text salida"><code>ventana [100, 130), primos base &lt;= 11:
+  p = 2: empieza en 100
+  p = 3: empieza en 102
+  p = 5: empieza en 100
+  p = 7: empieza en 105
+  p = 11: empieza en 121
+primos en [100, 130): 101 103 107 109 113 127</code></pre>
+<hr/>
+<h2 id="primalidad-sin-criba">4. Primalidad sin criba</h2>
+<h3 id="división-de-prueba">4.1 División de prueba</h3>
+<p>Por el hecho A, basta probar los divisores <span class="math inline">\(d=2,3,\dots,\lfloor\sqrt n\rfloor\)</span>: <span class="math inline">\(O(\sqrt n)\)</span> divisiones. Para <span class="math inline">\(n\approx2^{61}\)</span> son <span class="math inline">\(\sqrt{2^{61}}\approx1.5\cdot10^9\)</span> divisiones de 64 bits: segundos <strong>por número</strong>. Y el tamaño de la entrada es <span class="math inline">\(\lg n=61\)</span> bits, así que <span class="math inline">\(\sqrt n=2^{\lg n/2}\)</span> es <strong>exponencial</strong> en el tamaño. Necesitamos algo polinomial en <span class="math inline">\(\lg n\)</span>.</p>
+<h3 id="aritmética-modular-y-el-pequeño-teorema-de-fermat">4.2 Aritmética modular y el pequeño teorema de Fermat</h3>
+<p>Escribo <span class="math inline">\(a\equiv b\pmod n\)</span> cuando <span class="math inline">\(n\)</span> divide a <span class="math inline">\(a-b\)</span>; en código, <code>a % n == b % n</code>. Las sumas y los productos se pueden reducir módulo <span class="math inline">\(n\)</span> en cualquier momento sin cambiar el resultado. Y <span class="math inline">\(-1\equiv n-1\)</span>.</p>
+<blockquote>
+<p><strong>Teorema 3 (pequeño teorema de Fermat).</strong> Si <span class="math inline">\(p\)</span> es primo y <span class="math inline">\(p\)</span> no divide a <span class="math inline">\(a\)</span>, entonces <span class="math inline">\(a^{p-1}\equiv1\pmod p\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> <span class="math inline">\(p=7\)</span>, <span class="math inline">\(a=3\)</span>: <span class="math inline">\(3^6=729=7\cdot104+1\)</span> ✓. <em>Idea de la prueba</em> (CLRS cap. 31): con <span class="math inline">\(p=7\)</span> y <span class="math inline">\(a=3\)</span>, los productos <span class="math inline">\(3\cdot1,\dots,3\cdot6\)</span> módulo 7 dan <span class="math inline">\(3,6,2,5,1,4\)</span>, los mismos <span class="math inline">\(1,\dots,6\)</span> <strong>reordenados</strong>; multiplicándolos todos, <span class="math inline">\(3^6\cdot6!\equiv6!\)</span>, y al cancelar <span class="math inline">\(6!\)</span> queda <span class="math inline">\(3^6\equiv1\)</span>.</p>
+<p><strong>La prueba de Fermat:</strong> elijo <span class="math inline">\(a\)</span>; si <span class="math inline">\(a^{n-1}\not\equiv1\pmod n\)</span>, entonces <span class="math inline">\(n\)</span> es compuesto, seguro. Si da 1, <span class="math inline">\(n\)</span> “probablemente” es primo.</p>
+<h3 id="los-números-de-carmichael">4.3 Los números de Carmichael</h3>
+<p>La prueba de Fermat tiene un agujero que ninguna base tapa. <span class="math inline">\(561=3\cdot11\cdot17\)</span> es compuesto, pero cumple <span class="math inline">\(a^{560}\equiv1\pmod{561}\)</span> para <strong>todo</strong> <span class="math inline">\(a\)</span> que no comparte factores con 561 (un programa lo comprueba para los 320 valores). Se llama <strong>número de Carmichael</strong> (el ej. 4 del problem set explica por qué). Hay infinitos números de Carmichael (Alford, Granville y Pomerance, 1994).</p>
+<h3 id="el-lema-que-lo-arregla">4.4 El lema que lo arregla</h3>
+<blockquote>
+<p><strong>Lema 4.</strong> Si <span class="math inline">\(p\)</span> es primo y <span class="math inline">\(x^2\equiv1\pmod p\)</span>, entonces <span class="math inline">\(x\equiv1\)</span> o <span class="math inline">\(x\equiv-1\pmod p\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> módulo 13, los <span class="math inline">\(x\)</span> entre 0 y 12 con <span class="math inline">\(x^2\equiv1\)</span> son solo <span class="math inline">\(1\)</span> y <span class="math inline">\(12\equiv-1\)</span> ✓. Módulo 8, que no es primo, son <span class="math inline">\(1,3,5,7\)</span>: <span class="math inline">\(3^2=9\equiv1\)</span>, pero <span class="math inline">\(3\not\equiv\pm1\)</span>. El lema <strong>necesita</strong> que <span class="math inline">\(p\)</span> sea primo.</p>
+<p><strong>Paso 1. Traduzco la congruencia.</strong> <span class="math inline">\(x^2\equiv1\)</span> significa que <span class="math inline">\(p\)</span> divide a <span class="math inline">\(x^2-1\)</span>: <span class="math display">\[p\mid x^2-1\]</span></p>
+<p><strong>Paso 2. Factorizo</strong> con la diferencia de cuadrados, <span class="math inline">\(x^2-1=(x-1)(x+1)\)</span>: <span class="math display">\[p\mid(x-1)(x+1)\]</span></p>
+<p><strong>Paso 3. Uso que <span class="math inline">\(p\)</span> es primo.</strong> El <strong>lema de Euclides</strong> dice: si un primo divide un producto, divide a uno de los factores (se demuestra con el algoritmo de Euclides; CLRS cap. 31). Entonces: <span class="math display">\[p\mid x-1\quad\text{o}\quad p\mid x+1\]</span> Aquí se usa que <span class="math inline">\(p\)</span> es primo: <span class="math inline">\(8\)</span> divide a <span class="math inline">\((3-1)(3+1)=8\)</span> sin dividir a <span class="math inline">\(2\)</span> ni a <span class="math inline">\(4\)</span>.</p>
+<p><strong>Paso 4. Traduzco de vuelta.</strong> <span class="math inline">\(p\mid x-1\)</span> es <span class="math inline">\(x\equiv1\)</span>; <span class="math inline">\(p\mid x+1\)</span> es <span class="math inline">\(x\equiv-1\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<p><strong>La consecuencia:</strong> si encuentro un <span class="math inline">\(x\)</span> con <span class="math inline">\(x^2\equiv1\pmod n\)</span> pero <span class="math inline">\(x\not\equiv\pm1\)</span>, entonces <span class="math inline">\(n\)</span> <strong>no</strong> es primo. Con 561 y <span class="math inline">\(a=2\)</span>: <span class="math inline">\(560=2^4\cdot35\)</span>, y elevando al cuadrado desde <span class="math inline">\(2^{35}\)</span>: <span class="math display">\[2^{35}\equiv263,\quad263^2\equiv166,\quad166^2\equiv67,\quad67^2\equiv1\pmod{561}.\]</span> <span class="math inline">\(67^2\equiv1\)</span> pero <span class="math inline">\(67\not\equiv\pm1\)</span>: 561 es compuesto. Fermat solo veía el 1 final; Miller–Rabin mira la cadena.</p>
+<h3 id="millerrabin">4.5 Miller–Rabin</h3>
+<p>Sea <span class="math inline">\(n\)</span> impar. Escribo <span class="math inline">\(n-1=2^s\cdot d\)</span> con <span class="math inline">\(d\)</span> impar (quito factores 2 mientras se pueda). Con <span class="math inline">\(n=13\)</span>: <span class="math inline">\(12=2^2\cdot3\)</span>, así que <span class="math inline">\(s=2\)</span>, <span class="math inline">\(d=3\)</span>.</p>
+<blockquote>
+<p><strong>Teorema 5.</strong> Si <span class="math inline">\(n\)</span> es un primo impar y <span class="math inline">\(1\le a\le n-1\)</span>, entonces <span class="math display">\[a^d\equiv1\pmod n\quad\text{o}\quad a^{2^rd}\equiv-1\pmod n\ \text{ para algún } r \text{ con } 0\le r&lt;s.\]</span></p>
+</blockquote>
+<p><em>Con números:</em> <span class="math inline">\(n=13\)</span>, <span class="math inline">\(a=5\)</span>: <span class="math inline">\(5^3\equiv8\)</span>, <span class="math inline">\(8^2=64\equiv12\equiv-1\)</span> con <span class="math inline">\(r=1\)</span> ✓. <span class="math inline">\(a=3\)</span>: <span class="math inline">\(3^3=27\equiv1\)</span> ✓.</p>
+<p><em>Demostración.</em> La hipótesis: <span class="math display">\[\boxed{\,n\text{ es primo impar},\quad 1\le a\le n-1\,}\]</span></p>
+<p><strong>Paso 1. Escribo la cadena de cuadrados.</strong> <span class="math inline">\(x_0=a^d\)</span> y cada término es el cuadrado del anterior. El último es <span class="math inline">\(a^{2^sd}=a^{n-1}\)</span>: <span class="math display">\[x_0=a^d,\quad x_1=x_0^2,\quad\dots,\quad x_s=a^{n-1}\]</span></p>
+<p><strong>Paso 2. El último es 1 (Fermat).</strong> <span class="math inline">\(n\)</span> es primo y no divide a <span class="math inline">\(a\)</span>, porque <span class="math inline">\(1\le a\le n-1\)</span>. El Teorema 3 da: <span class="math display">\[x_s\equiv1\pmod n\]</span></p>
+<p><strong>Paso 3. Caso fácil.</strong> Si <span class="math inline">\(x_0\equiv1\)</span>, ya se cumple la primera opción. Si no, sigo.</p>
+<p><strong>Paso 4. Tomo el primer 1 de la cadena.</strong> Por el paso 2 hay al menos uno, y por el paso 3 no es <span class="math inline">\(x_0\)</span>. Sea <span class="math inline">\(j\ge1\)</span> el primer índice con <span class="math inline">\(x_j\equiv1\)</span>: <span class="math display">\[x_j=x_{j-1}^2\equiv1,\qquad x_{j-1}\not\equiv1\]</span></p>
+<p><strong>Paso 5. Uso el Lema 4</strong> con <span class="math inline">\(x=x_{j-1}\)</span> (<span class="math inline">\(n\)</span> es primo): <span class="math inline">\(x_{j-1}\equiv\pm1\)</span>. No es <span class="math inline">\(+1\)</span> por el paso 4, así que: <span class="math display">\[x_{j-1}\equiv-1\]</span></p>
+<p><strong>Paso 6. Leo el índice.</strong> <span class="math inline">\(x_{j-1}=a^{2^{j-1}d}\)</span>, y <span class="math inline">\(r=j-1\)</span> cumple <span class="math inline">\(0\le r&lt;s\)</span> porque <span class="math inline">\(1\le j\le s\)</span>. Es la segunda opción. <span class="math inline">\(\blacksquare\)</span></p>
+<p><strong>Paso 7. Compruebo con 561 y <span class="math inline">\(a=2\)</span>.</strong> Ahí <span class="math inline">\(s=4\)</span> y la cadena es <span class="math inline">\(263,166,67,1,1\)</span>. <span class="math inline">\(x_0=263\not\equiv1\)</span> y ningún término antes del primer 1 es <span class="math inline">\(560\equiv-1\)</span>. El teorema falla, así que 561 no es primo ✓.</p>
+<p><strong>La prueba (contrapositiva del Teorema 5):</strong> si para una base <span class="math inline">\(a\)</span> no pasa ninguna de las dos cosas, <span class="math inline">\(n\)</span> es compuesto y <span class="math inline">\(a\)</span> es un <strong>testigo</strong>. Si pasa, <span class="math inline">\(n\)</span> es un <strong>primo probable fuerte</strong> para la base <span class="math inline">\(a\)</span>.</p>
+<p><em>Un mentiroso:</em> <span class="math inline">\(2047=23\cdot89\)</span>. Aquí <span class="math inline">\(2046=2\cdot1023\)</span> (<span class="math inline">\(s=1\)</span>) y <span class="math inline">\(2^{1023}\equiv1\pmod{2047}\)</span>: la base 2 no lo delata. La base 3 sí: <span class="math inline">\(3^{1023}\equiv1565\)</span>, que no es <span class="math inline">\(1\)</span> ni <span class="math inline">\(2046\)</span>.</p>
+<p>El programa imprime las cadenas <span class="math inline">\(x_0,\dots,x_s\)</span> de estos ejemplos. Los números son chicos (<span class="math inline">\(n&lt;2^{16}\)</span>), así que un producto de 64 bits no se desborda; con <span class="math inline">\(n\)</span> de 64 bits hace falta el truco de §4.7.</p>
+<div class="tabs"><div aria-label="Lenguaje" class="tablist" role="tablist"><button aria-controls="t1-0" aria-selected="false" data-lang="c" id="t1-0-b" role="tab" tabindex="-1" type="button">C</button><button aria-controls="t1-1" aria-selected="false" data-lang="cpp" id="t1-1-b" role="tab" tabindex="-1" type="button">C++</button><button aria-controls="t1-2" aria-selected="false" data-lang="rust" id="t1-2-b" role="tab" tabindex="-1" type="button">Rust</button></div><div aria-labelledby="t1-0-b" class="panel" data-lang="c" id="t1-0" role="tabpanel"><div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a aria-hidden="true" href="#cb6-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;inttypes.h&gt;</span></span>
+<span id="cb6-2"><a aria-hidden="true" href="#cb6-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
+<span id="cb6-3"><a aria-hidden="true" href="#cb6-3" tabindex="-1"></a></span>
+<span id="cb6-4"><a aria-hidden="true" href="#cb6-4" tabindex="-1"></a><span class="co">/* b^e mod n, multiplicando e veces: solo para números chicos */</span></span>
+<span id="cb6-5"><a aria-hidden="true" href="#cb6-5" tabindex="-1"></a><span class="dt">static</span> <span class="dt">uint64_t</span> potencia_lenta<span class="op">(</span><span class="dt">uint64_t</span> b<span class="op">,</span> <span class="dt">uint64_t</span> e<span class="op">,</span> <span class="dt">uint64_t</span> n<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-6"><a aria-hidden="true" href="#cb6-6" tabindex="-1"></a>    <span class="dt">uint64_t</span> r <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-7"><a aria-hidden="true" href="#cb6-7" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> e<span class="op">;</span> i<span class="op">++)</span> r <span class="op">=</span> r <span class="op">*</span> b <span class="op">%</span> n<span class="op">;</span></span>
+<span id="cb6-8"><a aria-hidden="true" href="#cb6-8" tabindex="-1"></a>    <span class="cf">return</span> r<span class="op">;</span></span>
+<span id="cb6-9"><a aria-hidden="true" href="#cb6-9" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb6-10"><a aria-hidden="true" href="#cb6-10" tabindex="-1"></a></span>
+<span id="cb6-11"><a aria-hidden="true" href="#cb6-11" tabindex="-1"></a><span class="co">/* imprime la cadena a^d, a^(2d), ..., a^(n-1) y si n pasa con la base a */</span></span>
+<span id="cb6-12"><a aria-hidden="true" href="#cb6-12" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> cadena<span class="op">(</span><span class="dt">uint64_t</span> n<span class="op">,</span> <span class="dt">uint64_t</span> a<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-13"><a aria-hidden="true" href="#cb6-13" tabindex="-1"></a>    <span class="dt">uint64_t</span> d <span class="op">=</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">,</span> s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-14"><a aria-hidden="true" href="#cb6-14" tabindex="-1"></a>    <span class="cf">while</span> <span class="op">(</span>d <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> d <span class="op">/=</span> <span class="dv">2</span><span class="op">;</span> s<span class="op">++;</span> <span class="op">}</span></span>
+<span id="cb6-15"><a aria-hidden="true" href="#cb6-15" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"n = %"</span> PRIu64 <span class="st">", a = %"</span> PRIu64 <span class="st">" (s = %"</span> PRIu64 <span class="st">", d = %"</span> PRIu64 <span class="st">"):"</span><span class="op">,</span> n<span class="op">,</span> a<span class="op">,</span> s<span class="op">,</span> d<span class="op">);</span></span>
+<span id="cb6-16"><a aria-hidden="true" href="#cb6-16" tabindex="-1"></a>    <span class="dt">uint64_t</span> x <span class="op">=</span> potencia_lenta<span class="op">(</span>a<span class="op">,</span> d<span class="op">,</span> n<span class="op">);</span></span>
+<span id="cb6-17"><a aria-hidden="true" href="#cb6-17" tabindex="-1"></a>    <span class="dt">int</span> pasa <span class="op">=</span> <span class="op">(</span>x <span class="op">==</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb6-18"><a aria-hidden="true" href="#cb6-18" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">uint64_t</span> r <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> r <span class="op">&lt;=</span> s<span class="op">;</span> r<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb6-19"><a aria-hidden="true" href="#cb6-19" tabindex="-1"></a>        printf<span class="op">(</span><span class="st">" %"</span> PRIu64<span class="op">,</span> x<span class="op">);</span></span>
+<span id="cb6-20"><a aria-hidden="true" href="#cb6-20" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>r <span class="op">&lt;</span> s <span class="op">&amp;&amp;</span> x <span class="op">==</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">)</span> pasa <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-21"><a aria-hidden="true" href="#cb6-21" tabindex="-1"></a>        x <span class="op">=</span> x <span class="op">*</span> x <span class="op">%</span> n<span class="op">;</span></span>
+<span id="cb6-22"><a aria-hidden="true" href="#cb6-22" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-23"><a aria-hidden="true" href="#cb6-23" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">" -&gt; </span><span class="sc">%s\n</span><span class="st">"</span><span class="op">,</span> pasa <span class="op">?</span> <span class="st">"pasa"</span> <span class="op">:</span> <span class="st">"testigo"</span><span class="op">);</span></span>
+<span id="cb6-24"><a aria-hidden="true" href="#cb6-24" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb6-25"><a aria-hidden="true" href="#cb6-25" tabindex="-1"></a></span>
+<span id="cb6-26"><a aria-hidden="true" href="#cb6-26" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-27"><a aria-hidden="true" href="#cb6-27" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">"Fermat, n = 561: 2^560 = %"</span> PRIu64 <span class="st">", 5^560 = %"</span> PRIu64 <span class="st">", 7^560 = %"</span> PRIu64 <span class="st">" (mod 561)</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span></span>
+<span id="cb6-28"><a aria-hidden="true" href="#cb6-28" tabindex="-1"></a>           potencia_lenta<span class="op">(</span><span class="dv">2</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">),</span> potencia_lenta<span class="op">(</span><span class="dv">5</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">),</span> potencia_lenta<span class="op">(</span><span class="dv">7</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">));</span></span>
+<span id="cb6-29"><a aria-hidden="true" href="#cb6-29" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">13</span><span class="op">,</span> <span class="dv">5</span><span class="op">);</span></span>
+<span id="cb6-30"><a aria-hidden="true" href="#cb6-30" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">561</span><span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb6-31"><a aria-hidden="true" href="#cb6-31" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">2047</span><span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb6-32"><a aria-hidden="true" href="#cb6-32" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">2047</span><span class="op">,</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb6-33"><a aria-hidden="true" href="#cb6-33" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-34"><a aria-hidden="true" href="#cb6-34" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t1-1-b" class="panel" data-lang="cpp" id="t1-1" role="tabpanel"><div class="sourceCode" id="cb7"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb7-1"><a aria-hidden="true" href="#cb7-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdint&gt;</span></span>
+<span id="cb7-2"><a aria-hidden="true" href="#cb7-2" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb7-3"><a aria-hidden="true" href="#cb7-3" tabindex="-1"></a></span>
+<span id="cb7-4"><a aria-hidden="true" href="#cb7-4" tabindex="-1"></a><span class="kw">using</span> u64 <span class="op">=</span> <span class="bu">std::</span>uint64_t<span class="op">;</span></span>
+<span id="cb7-5"><a aria-hidden="true" href="#cb7-5" tabindex="-1"></a></span>
+<span id="cb7-6"><a aria-hidden="true" href="#cb7-6" tabindex="-1"></a><span class="co">// b^e mod n, multiplicando e veces: solo para números chicos</span></span>
+<span id="cb7-7"><a aria-hidden="true" href="#cb7-7" tabindex="-1"></a>u64 potencia_lenta<span class="op">(</span>u64 b<span class="op">,</span> u64 e<span class="op">,</span> u64 n<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-8"><a aria-hidden="true" href="#cb7-8" tabindex="-1"></a>    u64 r <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb7-9"><a aria-hidden="true" href="#cb7-9" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>u64 i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> e<span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> r <span class="op">=</span> r <span class="op">*</span> b <span class="op">%</span> n<span class="op">;</span></span>
+<span id="cb7-10"><a aria-hidden="true" href="#cb7-10" tabindex="-1"></a>    <span class="cf">return</span> r<span class="op">;</span></span>
+<span id="cb7-11"><a aria-hidden="true" href="#cb7-11" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-12"><a aria-hidden="true" href="#cb7-12" tabindex="-1"></a></span>
+<span id="cb7-13"><a aria-hidden="true" href="#cb7-13" tabindex="-1"></a><span class="co">// imprime la cadena a^d, a^(2d), ..., a^(n-1) y si n pasa con la base a</span></span>
+<span id="cb7-14"><a aria-hidden="true" href="#cb7-14" tabindex="-1"></a><span class="dt">void</span> cadena<span class="op">(</span>u64 n<span class="op">,</span> u64 a<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-15"><a aria-hidden="true" href="#cb7-15" tabindex="-1"></a>    u64 d <span class="op">=</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">,</span> s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb7-16"><a aria-hidden="true" href="#cb7-16" tabindex="-1"></a>    <span class="cf">while</span> <span class="op">(</span>d <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span> d <span class="op">/=</span> <span class="dv">2</span><span class="op">;</span> <span class="op">++</span>s<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb7-17"><a aria-hidden="true" href="#cb7-17" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">"n = "</span> <span class="op">&lt;&lt;</span> n <span class="op">&lt;&lt;</span> <span class="st">", a = "</span> <span class="op">&lt;&lt;</span> a <span class="op">&lt;&lt;</span> <span class="st">" (s = "</span> <span class="op">&lt;&lt;</span> s <span class="op">&lt;&lt;</span> <span class="st">", d = "</span> <span class="op">&lt;&lt;</span> d <span class="op">&lt;&lt;</span> <span class="st">"):"</span><span class="op">;</span></span>
+<span id="cb7-18"><a aria-hidden="true" href="#cb7-18" tabindex="-1"></a>    u64 x <span class="op">=</span> potencia_lenta<span class="op">(</span>a<span class="op">,</span> d<span class="op">,</span> n<span class="op">);</span></span>
+<span id="cb7-19"><a aria-hidden="true" href="#cb7-19" tabindex="-1"></a>    <span class="dt">bool</span> pasa <span class="op">=</span> <span class="op">(</span>x <span class="op">==</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb7-20"><a aria-hidden="true" href="#cb7-20" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>u64 r <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> r <span class="op">&lt;=</span> s<span class="op">;</span> <span class="op">++</span>r<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-21"><a aria-hidden="true" href="#cb7-21" tabindex="-1"></a>        <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="ch">' '</span> <span class="op">&lt;&lt;</span> x<span class="op">;</span></span>
+<span id="cb7-22"><a aria-hidden="true" href="#cb7-22" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>r <span class="op">&lt;</span> s <span class="op">&amp;&amp;</span> x <span class="op">==</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">)</span> pasa <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb7-23"><a aria-hidden="true" href="#cb7-23" tabindex="-1"></a>        x <span class="op">=</span> x <span class="op">*</span> x <span class="op">%</span> n<span class="op">;</span></span>
+<span id="cb7-24"><a aria-hidden="true" href="#cb7-24" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-25"><a aria-hidden="true" href="#cb7-25" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">" -&gt; "</span> <span class="op">&lt;&lt;</span> <span class="op">(</span>pasa <span class="op">?</span> <span class="st">"pasa"</span> <span class="op">:</span> <span class="st">"testigo"</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb7-26"><a aria-hidden="true" href="#cb7-26" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-27"><a aria-hidden="true" href="#cb7-27" tabindex="-1"></a></span>
+<span id="cb7-28"><a aria-hidden="true" href="#cb7-28" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb7-29"><a aria-hidden="true" href="#cb7-29" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">"Fermat, n = 561: 2^560 = "</span> <span class="op">&lt;&lt;</span> potencia_lenta<span class="op">(</span><span class="dv">2</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">)</span></span>
+<span id="cb7-30"><a aria-hidden="true" href="#cb7-30" tabindex="-1"></a>              <span class="op">&lt;&lt;</span> <span class="st">", 5^560 = "</span> <span class="op">&lt;&lt;</span> potencia_lenta<span class="op">(</span><span class="dv">5</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">)</span></span>
+<span id="cb7-31"><a aria-hidden="true" href="#cb7-31" tabindex="-1"></a>              <span class="op">&lt;&lt;</span> <span class="st">", 7^560 = "</span> <span class="op">&lt;&lt;</span> potencia_lenta<span class="op">(</span><span class="dv">7</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">" (mod 561)</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb7-32"><a aria-hidden="true" href="#cb7-32" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">13</span><span class="op">,</span> <span class="dv">5</span><span class="op">);</span></span>
+<span id="cb7-33"><a aria-hidden="true" href="#cb7-33" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">561</span><span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb7-34"><a aria-hidden="true" href="#cb7-34" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">2047</span><span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb7-35"><a aria-hidden="true" href="#cb7-35" tabindex="-1"></a>    cadena<span class="op">(</span><span class="dv">2047</span><span class="op">,</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb7-36"><a aria-hidden="true" href="#cb7-36" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div><div aria-labelledby="t1-2-b" class="panel" data-lang="rust" id="t1-2" role="tabpanel"><div class="sourceCode" id="cb8"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb8-1"><a aria-hidden="true" href="#cb8-1" tabindex="-1"></a><span class="co">/// b^e mod n, multiplicando e veces: solo para números chicos</span></span>
+<span id="cb8-2"><a aria-hidden="true" href="#cb8-2" tabindex="-1"></a><span class="kw">fn</span> potencia_lenta(b<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> e<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span> <span class="op">{</span></span>
+<span id="cb8-3"><a aria-hidden="true" href="#cb8-3" tabindex="-1"></a>    (<span class="dv">0</span><span class="op">..</span>e)<span class="op">.</span>fold(<span class="dv">1</span><span class="op">,</span> <span class="op">|</span>r<span class="op">,</span> _<span class="op">|</span> r <span class="op">*</span> b <span class="op">%</span> n)</span>
+<span id="cb8-4"><a aria-hidden="true" href="#cb8-4" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb8-5"><a aria-hidden="true" href="#cb8-5" tabindex="-1"></a></span>
+<span id="cb8-6"><a aria-hidden="true" href="#cb8-6" tabindex="-1"></a><span class="co">/// imprime la cadena a^d, a^(2d), ..., a^(n-1) y si n pasa con la base a</span></span>
+<span id="cb8-7"><a aria-hidden="true" href="#cb8-7" tabindex="-1"></a><span class="kw">fn</span> cadena(n<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> a<span class="op">:</span> <span class="dt">u64</span>) <span class="op">{</span></span>
+<span id="cb8-8"><a aria-hidden="true" href="#cb8-8" tabindex="-1"></a>    <span class="kw">let</span> (<span class="kw">mut</span> d<span class="op">,</span> <span class="kw">mut</span> s) <span class="op">=</span> (n <span class="op">-</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">0u64</span>)<span class="op">;</span></span>
+<span id="cb8-9"><a aria-hidden="true" href="#cb8-9" tabindex="-1"></a>    <span class="cf">while</span> d <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span> <span class="op">{</span> d <span class="op">/=</span> <span class="dv">2</span><span class="op">;</span> s <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-10"><a aria-hidden="true" href="#cb8-10" tabindex="-1"></a>    <span class="pp">print!</span>(<span class="st">"n = {n}, a = {a} (s = {s}, d = {d}):"</span>)<span class="op">;</span></span>
+<span id="cb8-11"><a aria-hidden="true" href="#cb8-11" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> x <span class="op">=</span> potencia_lenta(a<span class="op">,</span> d<span class="op">,</span> n)<span class="op">;</span></span>
+<span id="cb8-12"><a aria-hidden="true" href="#cb8-12" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> pasa <span class="op">=</span> x <span class="op">==</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb8-13"><a aria-hidden="true" href="#cb8-13" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="dv">0</span><span class="op">..=</span>s <span class="op">{</span></span>
+<span id="cb8-14"><a aria-hidden="true" href="#cb8-14" tabindex="-1"></a>        <span class="pp">print!</span>(<span class="st">" {x}"</span>)<span class="op">;</span></span>
+<span id="cb8-15"><a aria-hidden="true" href="#cb8-15" tabindex="-1"></a>        <span class="cf">if</span> r <span class="op">&lt;</span> s <span class="op">&amp;&amp;</span> x <span class="op">==</span> n <span class="op">-</span> <span class="dv">1</span> <span class="op">{</span> pasa <span class="op">=</span> <span class="cn">true</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-16"><a aria-hidden="true" href="#cb8-16" tabindex="-1"></a>        x <span class="op">=</span> x <span class="op">*</span> x <span class="op">%</span> n<span class="op">;</span></span>
+<span id="cb8-17"><a aria-hidden="true" href="#cb8-17" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-18"><a aria-hidden="true" href="#cb8-18" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">" -&gt; {}"</span><span class="op">,</span> <span class="cf">if</span> pasa <span class="op">{</span> <span class="st">"pasa"</span> <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span> <span class="st">"testigo"</span> <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb8-19"><a aria-hidden="true" href="#cb8-19" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb8-20"><a aria-hidden="true" href="#cb8-20" tabindex="-1"></a></span>
+<span id="cb8-21"><a aria-hidden="true" href="#cb8-21" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb8-22"><a aria-hidden="true" href="#cb8-22" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">"Fermat, n = 561: 2^560 = {}, 5^560 = {}, 7^560 = {} (mod 561)"</span><span class="op">,</span></span>
+<span id="cb8-23"><a aria-hidden="true" href="#cb8-23" tabindex="-1"></a>             potencia_lenta(<span class="dv">2</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span>)<span class="op">,</span> potencia_lenta(<span class="dv">5</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span>)<span class="op">,</span> potencia_lenta(<span class="dv">7</span><span class="op">,</span> <span class="dv">560</span><span class="op">,</span> <span class="dv">561</span>))<span class="op">;</span></span>
+<span id="cb8-24"><a aria-hidden="true" href="#cb8-24" tabindex="-1"></a>    cadena(<span class="dv">13</span><span class="op">,</span> <span class="dv">5</span>)<span class="op">;</span></span>
+<span id="cb8-25"><a aria-hidden="true" href="#cb8-25" tabindex="-1"></a>    cadena(<span class="dv">561</span><span class="op">,</span> <span class="dv">2</span>)<span class="op">;</span></span>
+<span id="cb8-26"><a aria-hidden="true" href="#cb8-26" tabindex="-1"></a>    cadena(<span class="dv">2047</span><span class="op">,</span> <span class="dv">2</span>)<span class="op">;</span></span>
+<span id="cb8-27"><a aria-hidden="true" href="#cb8-27" tabindex="-1"></a>    cadena(<span class="dv">2047</span><span class="op">,</span> <span class="dv">3</span>)<span class="op">;</span></span>
+<span id="cb8-28"><a aria-hidden="true" href="#cb8-28" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div></div>
+<pre class="text salida"><code>Fermat, n = 561: 2^560 = 1, 5^560 = 1, 7^560 = 1 (mod 561)
+n = 13, a = 5 (s = 2, d = 3): 8 12 1 -&gt; pasa
+n = 561, a = 2 (s = 4, d = 35): 263 166 67 1 1 -&gt; testigo
+n = 2047, a = 2 (s = 1, d = 1023): 1 1 -&gt; pasa
+n = 2047, a = 3 (s = 1, d = 1023): 1565 1013 -&gt; testigo</code></pre>
+<p>Fermat ve solo el último número de cada cadena: con 561 da 1 y no lo delata. La prueba fuerte ve el 67 antes del 1. Con 2047, la base 2 miente y la 3 no.</p>
+<h3 id="cuántas-bases">4.6 ¿Cuántas bases?</h3>
+<ul>
+<li><strong>Aleatorias.</strong> Si <span class="math inline">\(n\)</span> es compuesto impar, a lo más <span class="math inline">\((n-1)/4\)</span> de las bases en <span class="math inline">\([1,n-1]\)</span> mienten (Rabin, 1980; Monier, 1980). Con <span class="math inline">\(k\)</span> bases al azar, la probabilidad de declarar primo un compuesto es <span class="math inline">\(\le4^{-k}\)</span>. (No lo demostramos.)</li>
+<li><strong>Fijas, para <span class="math inline">\(n&lt;2^{64}\)</span>.</strong> Basta con los 12 primeros primos: <span class="math inline">\(2,3,5,7,11,13,17,19,23,29,31,37\)</span>. El menor compuesto que engaña a esas 12 bases es <span class="math inline">\(318\,665\,857\,834\,031\,151\,167\,461&gt;2^{64}\)</span> (Sorenson y Webster, 2017).</li>
+<li><strong>¿Por qué no menos primos?</strong> <span class="math inline">\(3\,825\,123\,056\,546\,413\,051&lt;2^{64}\)</span> es compuesto (<span class="math inline">\(149491\cdot747451\cdot34233211\)</span>) y engaña a las <strong>11</strong> bases <span class="math inline">\(2,\dots,31\)</span>. Solo la 37 lo delata. (Con bases que no son primos chicos hay conjuntos de 7 que bastan para <span class="math inline">\(n&lt;2^{64}\)</span>, encontrados por J. Sinclair por búsqueda en computadora.)</li>
+</ul>
+<h3 id="mulmod-y-powmod-sin-desbordamiento">4.7 <code>mulmod</code> y <code>powmod</code> sin desbordamiento</h3>
+<p><strong><code>powmod</code> por cuadrados repetidos.</strong> Para calcular <span class="math inline">\(a^e\bmod n\)</span> no se multiplica <span class="math inline">\(e\)</span> veces. Se escribe <span class="math inline">\(e\)</span> en binario: <span class="math inline">\(13=1101_2\)</span>, así que <span class="math inline">\(a^{13}=a^8\cdot a^4\cdot a^1\)</span>. Se va elevando <span class="math inline">\(a\)</span> al cuadrado y se multiplica al resultado cuando el bit es 1. Con <span class="math inline">\(3^{13}\bmod7\)</span>:</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th>bit de <span class="math inline">\(e\)</span> (de abajo hacia arriba)</th>
+<th>potencia <span class="math inline">\(a^{2^i}\bmod7\)</span></th>
+<th>resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>0</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>1</td>
+<td>4</td>
+<td><span class="math inline">\(3\cdot4=12\equiv5\)</span></td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td><span class="math inline">\(5\cdot2=10\equiv3\)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="math inline">\(3^{13}\equiv3\pmod7\)</span> con 7 multiplicaciones (4 cuadrados y 3 productos) en lugar de 12: <span class="math inline">\(O(\lg e)\)</span>. Una prueba con 12 bases de un <span class="math inline">\(n\)</span> de 64 bits hace unas <span class="math inline">\(1\,500\)</span> multiplicaciones modulares: microsegundos.</p>
+<p><strong><code>mulmod</code> sin desbordamiento.</strong> Si <span class="math inline">\(a,b&lt;n&lt;2^{64}\)</span>, el producto <span class="math inline">\(a\cdot b\)</span> llega hasta casi <span class="math inline">\(2^{128}\)</span>. Un producto de <code>uint64_t</code> guarda solo los 64 bits de abajo (L00 §4.4) y el residuo sale mal. La solución: multiplicar en <strong>128 bits</strong> y reducir.</p>
+<ul>
+<li><strong>C y C++:</strong> <code>unsigned __int128</code>. <strong>No es estándar</strong>: es una extensión de GCC y Clang (MSVC no la tiene).</li>
+<li><strong>Rust:</strong> <code>u128</code> es un tipo del lenguaje. En modo debug, un producto <code>u64</code> que se desborda hace <em>panic</em>; en <code>u128</code> no se desborda.</li>
+</ul>
+<p>Con eso, la prueba completa cabe en cinco rutinas cortas:</p>
+<pre><code>mulmod(a, b, n):            -- (a·b) mod n, con n ≥ 1
+    devolver (a·b calculado en 128 bits) mod n
+
+powmod(a, e, n):            -- a^e mod n por cuadrados repetidos
+    r ← 1 mod n;  a ← a mod n           -- con n = 1, todo es 0
+    mientras e &gt; 0:
+        si e es impar:  r ← mulmod(r, a, n)
+        a ← mulmod(a, a, n);  e ← ⌊e/2⌋
+    devolver r
+
+prueba_fuerte(n, a):        -- n impar, 1 &lt; a &lt; n: ¿n pasa con la base a? (Teorema 5)
+    escribir n − 1 = 2^s · d con d impar
+    x ← powmod(a, d, n)
+    si x = 1 o x = n − 1:  devolver verdadero
+    repetir s − 1 veces:
+        x ← mulmod(x, x, n)
+        si x = n − 1:  devolver verdadero
+    devolver falso
+
+is_prime_u64(n):
+    si n &lt; 2:  devolver falso
+    para cada p en (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        si n = p:  devolver verdadero
+        si p divide a n:  devolver falso      -- de aquí en adelante, n es impar y n &gt; 37
+    devolver verdadero si prueba_fuerte(n, p) para las 12 bases p; si no, falso
+
+next_prime(x):              -- menor primo ≥ x, o "nada"
+    si x ≤ 2:  devolver 2
+    si x &gt; 2^64 − 59:  devolver nada          -- antes del ciclo: x + 2 daría la vuelta
+    si x es par:  x ← x + 1
+    mientras no is_prime_u64(x):  x ← x + 2
+    devolver x</code></pre>
+<p>El ciclo de <code>next_prime</code> termina sin desbordarse porque <span class="math inline">\(2^{64}-59\)</span> es el <strong>mayor primo de 64 bits</strong>: ninguno de <span class="math inline">\(2^{64}-58,\dots,2^{64}-1\)</span> es primo, y con <span class="math inline">\(x\le2^{64}-59\)</span> el ciclo se detiene, a más tardar, en él.</p>
+<hr/>
+<h2 id="el-siguiente-primo">5. El siguiente primo</h2>
+<p><code>next_prime(x)</code> devuelve el menor primo <span class="math inline">\(\ge x\)</span>: prueba <span class="math inline">\(x, x+1,\dots\)</span> (solo impares después del 2) con <code>is_prime_u64</code>. ¿Cuántos candidatos?</p>
+<blockquote>
+<p><strong>Teorema de los números primos</strong> (Hadamard y de la Vallée Poussin, 1896). Si <span class="math inline">\(\pi(x)\)</span> es la cantidad de primos <span class="math inline">\(\le x\)</span>, entonces <span class="math inline">\(\pi(x)\sim\dfrac{x}{\ln x}\)</span>.</p>
+</blockquote>
+<p><em>Con números:</em> <span class="math inline">\(\pi(10^6)=78\,498\)</span> y <span class="math inline">\(10^6/\ln10^6\approx72\,382\)</span>. La razón tiende a 1, despacio.</p>
+<p>Cerca de <span class="math inline">\(x\)</span>, la <strong>densidad</strong> de primos es <span class="math inline">\(\approx1/\ln x\)</span>: uno de cada <span class="math inline">\(\ln x\)</span> números. Para <span class="math inline">\(x\approx2^{61}\)</span>, <span class="math inline">\(\ln x=61\ln2\approx42.3\)</span>. Saltando los pares, uno de cada <span class="math inline">\(42.3/2\approx21\)</span> impares es primo. Por ejemplo, el siguiente primo después de <span class="math inline">\(2^{61}\)</span> es <span class="math inline">\(2^{61}+15=2\,305\,843\,009\,213\,693\,967\)</span>: hubo que probar 8 impares.</p>
+<p><strong>Costo.</strong> Unos <span class="math inline">\(21\)</span> candidatos en promedio. Casi todos los compuestos caen en la división por los 12 primos chicos o en la primera base; solo el primo paga las 12 bases. Total: del orden de <span class="math inline">\(10^3\)</span> multiplicaciones modulares, microsegundos.</p>
+<p><strong>Sin resultado.</strong> Si <span class="math inline">\(x&gt;2^{64}-59\)</span>, ningún primo <span class="math inline">\(\ge x\)</span> cabe en 64 bits: <code>next_prime</code> devuelve “nada” (§8).</p>
+<hr/>
+<h2 id="qué-cambia-si-la-hipótesis-de-riemann-es-cierta">6. ¿Qué cambia si la hipótesis de Riemann es cierta?</h2>
+<p>La <strong>función zeta</strong> es <span class="math inline">\(\zeta(s)=\sum_{n\ge1}1/n^s\)</span>, extendida a los números complejos <span class="math inline">\(s\)</span>. La <strong>hipótesis de Riemann</strong> (RH, 1859) dice: <em>todos los ceros no triviales de <span class="math inline">\(\zeta\)</span> tienen parte real <span class="math inline">\(1/2\)</span></em>. Esos ceros controlan cuánto se desvía <span class="math inline">\(\pi(x)\)</span> de su aproximación. La <strong>hipótesis generalizada</strong> (GRH) dice lo mismo para las funciones <span class="math inline">\(L\)</span> de Dirichlet, que cuentan primos en progresiones aritméticas.</p>
+<p>Aquí <span class="math inline">\(\operatorname{li}(x)=\int_0^x\frac{dt}{\ln t}\)</span> (valor principal) es la integral logarítmica, que se comporta como <span class="math inline">\(x/\ln x\)</span> pero aproxima mejor a <span class="math inline">\(\pi(x)\)</span>.</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th>Pregunta</th>
+<th>Sin supuestos</th>
+<th>Con RH o GRH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Error de <span class="math inline">\(\pi(x)\)</span></td>
+<td><span class="math inline">\(O\big(x\,e^{-c\sqrt{\ln x}}\big)\)</span> (de la Vallée Poussin, 1899)</td>
+<td>(RH) <span class="math inline">\(\lvert\pi(x)-\operatorname{li}(x)\rvert&lt;\frac{1}{8\pi}\sqrt x\ln x\)</span> para <span class="math inline">\(x\ge2657\)</span> (Schoenfeld, 1976)</td>
+</tr>
+<tr>
+<td>Hueco hasta el siguiente primo después de <span class="math inline">\(x\)</span></td>
+<td><span class="math inline">\(\le x^{0.525}\)</span> para <span class="math inline">\(x\)</span> grande (Baker, Harman y Pintz, 2001)</td>
+<td>(RH) <span class="math inline">\(O(\sqrt x\log x)\)</span> (Cramér, 1920)</td>
+</tr>
+<tr>
+<td>Primalidad determinista en tiempo polinomial</td>
+<td>AKS (Agrawal, Kayal y Saxena, 2004): <span class="math inline">\(\tilde O(\log^6n)\)</span> con la mejora de Lenstra y Pomerance</td>
+<td>(<strong>GRH</strong>, no basta RH) Miller: basta probar las bases <span class="math inline">\(a\le2(\ln n)^2\)</span> (Miller, 1976; Bach, 1990)</td>
+</tr>
+<tr>
+<td>Listar los primos <span class="math inline">\(\le n\)</span></td>
+<td>criba, <span class="math inline">\(O(n\log\log n)\)</span></td>
+<td>nada cambia</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Con números:</em> con <span class="math inline">\(x=10^6\)</span>, <span class="math inline">\(\operatorname{li}(x)-\pi(x)\approx78\,627.5-78\,498=129.5\)</span>, y la cota de Schoenfeld da <span class="math inline">\(\approx549.7\)</span> ✓.</p>
+<p>Tres aclaraciones:</p>
+<ul>
+<li><strong>La conjetura de Cramér es otra cosa.</strong> Dice que los huecos son <span class="math inline">\(O(\log^2x)\)</span>, es mucho más fuerte y <strong>no</strong> se sabe deducir de RH.</li>
+<li><strong>Las constantes importan.</strong> Para <span class="math inline">\(x=2^{61}\)</span>, <span class="math inline">\(x^{0.525}\approx4.4\cdot10^9\)</span> y <span class="math inline">\(\sqrt x\ln x\approx6.4\cdot10^{10}\)</span>: la cota con RH solo gana para <span class="math inline">\(x\)</span> enormes. Los huecos reales son mucho menores: en promedio, <span class="math inline">\(\ln x\approx42\)</span>.</li>
+<li><strong>La criba no cambia.</strong> Listar los primos <span class="math inline">\(\le n\)</span> tiene que escribir unos <span class="math inline">\(n/\ln n\)</span> números; ninguna hipótesis reduce eso. Y para <span class="math inline">\(n&lt;2^{64}\)</span>, las 12 bases de §4.6 están <strong>verificadas por computadora</strong>: no dependen de RH ni de GRH. La cota de Miller pediría <span class="math inline">\(2(\ln2^{64})^2\approx3936\)</span> bases.</li>
+</ul>
+<blockquote>
+<p><strong>Actualidad (noviembre de 2026).</strong> El 20 de noviembre de 2026, Levent Alpöge anunció una demostración de la hipótesis de Riemann formalizada en <strong>Lean</strong>, un lenguaje en el que un programa pequeño (el <em>núcleo</em>) comprueba cada paso de una demostración. Son unos 17 millones de líneas de Lean.</p>
+<p>Al día siguiente, el Lean FRO y la iniciativa Mathlib informaron que pasa la verificación por máquina y que el enunciado demostrado coincide con el <code>RiemannHypothesis</code> de Mathlib. La certificación cubre solo RH. Hay reportes de que el mismo código demuestra también la GRH para funciones <span class="math inline">\(L\)</span> de Dirichlet (la que usa Miller), pero eso no está certificado.</p>
+<p>Según los reportes, todavía no hay una versión que una persona pueda leer y entender.</p>
+<p>La tabla no cambia: cada fila dice “si RH (o GRH) es cierta, entonces…”, y eso vale con o sin la noticia.</p>
+</blockquote>
+<hr/>
+<h2 id="resumen-de-paradigmas-en-este-lab">7. Resumen de paradigmas en este lab</h2>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>C</th>
+<th>C++</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arreglo de bits de la criba</td>
+<td><code>uint64_t *</code> con <code>calloc</code>; el bit <span class="math inline">\(i\)</span> es <code>(w[i / 64] &gt;&gt; (i % 64)) &amp; 1</code></td>
+<td><code>std::vector&lt;std::uint64_t&gt;</code> (o <code>std::vector&lt;bool&gt;</code>, que ya empaqueta bits)</td>
+<td><code>Vec&lt;u64&gt;</code> (un <code>Vec&lt;bool&gt;</code> usa un byte por elemento)</td>
+</tr>
+<tr>
+<td>Lista de primos</td>
+<td>devuelve <code>bool</code>; <code>*out</code> con <code>malloc</code> y <code>*count</code>; el llamador hace <code>free</code></td>
+<td><code>std::vector&lt;std::uint64_t&gt;</code></td>
+<td><code>Vec&lt;u64&gt;</code></td>
+</tr>
+<tr>
+<td>Producto de 128 bits</td>
+<td><code>unsigned __int128</code> (extensión de GCC/Clang)</td>
+<td><code>unsigned __int128</code> (extensión de GCC/Clang)</td>
+<td><code>u128</code> (del lenguaje)</td>
+</tr>
+<tr>
+<td>Desbordamiento de <code>u64</code></td>
+<td>da la vuelta (definido para sin signo)</td>
+<td>da la vuelta</td>
+<td><em>panic</em> en debug; <code>wrapping_mul</code>, <code>checked_add</code> cuando se quiere otra cosa</td>
+</tr>
+<tr>
+<td><code>next_prime</code> sin resultado</td>
+<td><code>false</code></td>
+<td><code>std::nullopt</code></td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr/>
+<h2 id="guía-del-lab-14">8. Guía del Lab 14</h2>
+<p><strong>Archivos:</strong> <code>c/src/lab14/primes.c</code> (con el encabezado <code>c/include/algolib/lab14/primes.h</code>), <code>cpp/include/algolib/lab14/primes.hpp</code>, <code>rust/src/lab14/mod.rs</code>.</p>
+<p><strong>La API.</strong> La ventana de <code>segmented_primes</code> es <span class="math inline">\([a,b)\)</span> y las listas salen en orden creciente.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a aria-hidden="true" href="#cb11-1" tabindex="-1"></a><span class="co">/* C */</span></span>
+<span id="cb11-2"><a aria-hidden="true" href="#cb11-2" tabindex="-1"></a><span class="dt">bool</span> primes_up_to<span class="op">(</span><span class="dt">uint64_t</span> n<span class="op">,</span> <span class="dt">uint64_t</span> <span class="op">**</span>out<span class="op">,</span> <span class="dt">size_t</span> <span class="op">*</span>count<span class="op">);</span>                <span class="co">/* primos &lt;= n */</span></span>
+<span id="cb11-3"><a aria-hidden="true" href="#cb11-3" tabindex="-1"></a><span class="dt">bool</span> segmented_primes<span class="op">(</span><span class="dt">uint64_t</span> a<span class="op">,</span> <span class="dt">uint64_t</span> b<span class="op">,</span> <span class="dt">uint64_t</span> <span class="op">**</span>out<span class="op">,</span> <span class="dt">size_t</span> <span class="op">*</span>count<span class="op">);</span> <span class="co">/* en [a, b) */</span></span>
+<span id="cb11-4"><a aria-hidden="true" href="#cb11-4" tabindex="-1"></a><span class="dt">uint64_t</span> mulmod<span class="op">(</span><span class="dt">uint64_t</span> a<span class="op">,</span> <span class="dt">uint64_t</span> b<span class="op">,</span> <span class="dt">uint64_t</span> n<span class="op">);</span>             <span class="co">/* (a·b) mod n */</span></span>
+<span id="cb11-5"><a aria-hidden="true" href="#cb11-5" tabindex="-1"></a><span class="dt">uint64_t</span> powmod<span class="op">(</span><span class="dt">uint64_t</span> a<span class="op">,</span> <span class="dt">uint64_t</span> e<span class="op">,</span> <span class="dt">uint64_t</span> n<span class="op">);</span>             <span class="co">/* a^e mod n */</span></span>
+<span id="cb11-6"><a aria-hidden="true" href="#cb11-6" tabindex="-1"></a><span class="dt">bool</span> is_prime_u64<span class="op">(</span><span class="dt">uint64_t</span> n<span class="op">);</span></span>
+<span id="cb11-7"><a aria-hidden="true" href="#cb11-7" tabindex="-1"></a><span class="dt">bool</span> next_prime<span class="op">(</span><span class="dt">uint64_t</span> x<span class="op">,</span> <span class="dt">uint64_t</span> <span class="op">*</span>out<span class="op">);</span>                      <span class="co">/* menor primo &gt;= x */</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a><span class="co">// C++ (namespace algolib)</span></span>
+<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a><span class="bu">std::</span>vector<span class="op">&lt;</span><span class="bu">std::</span>uint64_t<span class="op">&gt;</span> primes_up_to<span class="op">(</span><span class="bu">std::</span>uint64_t n<span class="op">);</span></span>
+<span id="cb12-3"><a aria-hidden="true" href="#cb12-3" tabindex="-1"></a><span class="bu">std::</span>vector<span class="op">&lt;</span><span class="bu">std::</span>uint64_t<span class="op">&gt;</span> segmented_primes<span class="op">(</span><span class="bu">std::</span>uint64_t a<span class="op">,</span> <span class="bu">std::</span>uint64_t b<span class="op">);</span></span>
+<span id="cb12-4"><a aria-hidden="true" href="#cb12-4" tabindex="-1"></a><span class="bu">std::</span>uint64_t mulmod<span class="op">(</span><span class="bu">std::</span>uint64_t a<span class="op">,</span> <span class="bu">std::</span>uint64_t b<span class="op">,</span> <span class="bu">std::</span>uint64_t n<span class="op">);</span></span>
+<span id="cb12-5"><a aria-hidden="true" href="#cb12-5" tabindex="-1"></a><span class="bu">std::</span>uint64_t powmod<span class="op">(</span><span class="bu">std::</span>uint64_t a<span class="op">,</span> <span class="bu">std::</span>uint64_t e<span class="op">,</span> <span class="bu">std::</span>uint64_t n<span class="op">);</span></span>
+<span id="cb12-6"><a aria-hidden="true" href="#cb12-6" tabindex="-1"></a><span class="dt">bool</span> is_prime_u64<span class="op">(</span><span class="bu">std::</span>uint64_t n<span class="op">);</span></span>
+<span id="cb12-7"><a aria-hidden="true" href="#cb12-7" tabindex="-1"></a><span class="bu">std::</span>optional<span class="op">&lt;</span><span class="bu">std::</span>uint64_t<span class="op">&gt;</span> next_prime<span class="op">(</span><span class="bu">std::</span>uint64_t x<span class="op">);</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb13-1"><a aria-hidden="true" href="#cb13-1" tabindex="-1"></a><span class="co">// Rust</span></span>
+<span id="cb13-2"><a aria-hidden="true" href="#cb13-2" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> primes_up_to(n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">Vec</span><span class="op">&lt;</span><span class="dt">u64</span><span class="op">&gt;</span></span>
+<span id="cb13-3"><a aria-hidden="true" href="#cb13-3" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> segmented_primes(a<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> b<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">Vec</span><span class="op">&lt;</span><span class="dt">u64</span><span class="op">&gt;</span></span>
+<span id="cb13-4"><a aria-hidden="true" href="#cb13-4" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> mulmod(a<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> b<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span></span>
+<span id="cb13-5"><a aria-hidden="true" href="#cb13-5" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> powmod(a<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> e<span class="op">:</span> <span class="dt">u64</span><span class="op">,</span> n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">u64</span></span>
+<span id="cb13-6"><a aria-hidden="true" href="#cb13-6" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> is_prime_u64(n<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">bool</span></span>
+<span id="cb13-7"><a aria-hidden="true" href="#cb13-7" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> next_prime(x<span class="op">:</span> <span class="dt">u64</span>) <span class="op">-&gt;</span> <span class="dt">Option</span><span class="op">&lt;</span><span class="dt">u64</span><span class="op">&gt;</span></span></code></pre></div>
+<p><strong>Contratos:</strong></p>
+<ul>
+<li><code>primes_up_to(n)</code>: precondición <span class="math inline">\(n&lt;2^{32}\)</span>. Con <span class="math inline">\(n&lt;2\)</span>, lista vacía.</li>
+<li><code>segmented_primes(a, b)</code>: con <span class="math inline">\(a\ge b\)</span>, lista vacía. Si <span class="math inline">\(a&lt;b\)</span>, precondición <span class="math inline">\(b\le2^{40}\)</span> y <span class="math inline">\(b-a\le2^{24}\)</span>. Así los primos base son <span class="math inline">\(\le2^{20}\)</span>, <span class="math inline">\(p^2\le2^{40}\)</span> cabe holgado en 64 bits y el cálculo de la raíz no se desborda.</li>
+<li>Fuera de esas precondiciones, C y C++ tienen comportamiento indefinido y Rust puede hacer <em>panic</em>.</li>
+<li><strong>Listas en C.</strong> Siguen la convención del curso (L01: “las funciones que pueden fallar devuelven <code>bool</code>, <code>false</code> = sin memoria”). Con <code>true</code>, <code>*out</code> es un arreglo nuevo de <code>malloc</code> con <code>*count</code> primos, que el llamador libera con <code>free</code>; si la lista es vacía, <code>*out = NULL</code> y <code>*count = 0</code>. Con <code>false</code> (sin memoria), también <code>*out = NULL</code> y <code>*count = 0</code>. <code>out</code> y <code>count</code> no pueden ser <code>NULL</code>.</li>
+<li><code>mulmod</code> y <code>powmod</code>: cualquier <code>a</code>, <code>b</code>, <code>e</code>; precondición <span class="math inline">\(n\ge1\)</span>. Con <span class="math inline">\(n=0\)</span>, Rust hace <em>panic</em> (división entre cero) y en C/C++ es comportamiento indefinido. <code>powmod(a, 0, n)</code> es <code>1 % n</code>, así que con <span class="math inline">\(n=1\)</span> todo da 0.</li>
+<li><code>is_prime_u64</code>: determinista para todo <code>u64</code> (§4.6).</li>
+<li><code>next_prime(x)</code>: con <span class="math inline">\(x\le2\)</span> da 2. Si <span class="math inline">\(x&gt;2^{64}-59\)</span> no hay resultado: <code>false</code> / <code>std::nullopt</code> / <code>None</code>. En C, <code>out</code> no puede ser <code>NULL</code>, y con <code>false</code> deja <code>*out</code> sin tocar.</li>
+</ul>
+<p><strong>Orden sugerido:</strong> <code>mulmod</code> → <code>powmod</code> → <code>is_prime_u64</code> → <code>next_prime</code> → <code>primes_up_to</code> (primero con un byte por número, luego con bits) → <code>segmented_primes</code>.</p>
+<p><strong>Errores frecuentes:</strong></p>
+<ul>
+<li>Decir que 0 o 1 son primos, o que 2 no lo es por ser par.</li>
+<li>Correr Miller–Rabin con <span class="math inline">\(n\)</span> par: <span class="math inline">\(n-1\)</span> es impar, <span class="math inline">\(s=0\)</span> y la prueba no tiene sentido. Los pares se filtran antes.</li>
+<li><code>mulmod</code> con <code>a * b % n</code> en 64 bits: funciona con números chicos y falla con los grandes. El test usa <span class="math inline">\(n=2^{64}-59\)</span>.</li>
+<li><code>powmod</code> que empieza con <code>r = 1</code> en vez de <code>1 % n</code>: con <span class="math inline">\(n=1\)</span> devuelve 1 en lugar de 0.</li>
+<li>Ventana: trabaja con <strong>desplazamientos</strong> dentro de la ventana, no con valores absolutos. El primer desplazamiento de <span class="math inline">\(p\)</span> (el Lema 2 escrito como <span class="math inline">\(m-a\)</span>) es <code>off = (a % p == 0) ? 0 : p - a % p</code>; si <code>p * p &gt; a</code>, entonces <code>off = p * p - a</code>; si <code>off &gt;= b - a</code>, ese primo no tacha nada. Luego <code>off += p</code> mientras <code>off &lt; b - a</code>.</li>
+<li>Ventana: olvidar el <span class="math inline">\(\max\)</span> con <span class="math inline">\(p^2\)</span>. Si la ventana contiene a <span class="math inline">\(p\)</span> (por ejemplo <span class="math inline">\(a=0\)</span>), se tacha a <span class="math inline">\(p\)</span> mismo.</li>
+<li>Criba con un bit por impar: el impar <span class="math inline">\(i\)</span> va en la posición <span class="math inline">\(i/2\)</span>; el 2 se agrega aparte.</li>
+<li><code>next_prime</code> con <code>x += 2</code> cerca de <span class="math inline">\(2^{64}\)</span>: <code>x</code> da la vuelta (<span class="math inline">\(2^{64}-1+2=1\)</span>) y el ciclo sigue con números chicos. Revisa <code>x &gt; UINT64_MAX - 58</code> (es decir, <span class="math inline">\(x&gt;2^{64}-59\)</span>) <strong>antes</strong> del ciclo.</li>
+</ul>
+<hr/>
+<h2 id="comprueba-tu-comprensión">9. Comprueba tu comprensión</h2>
+<ol type="1">
+<li>En la criba con <span class="math inline">\(n=100\)</span>, ¿cuál es el último primo que tacha? ¿Cuál es el primer número que tacha ese primo?</li>
+<li>En la ventana <span class="math inline">\([1000,1040)\)</span>, ¿dónde empieza a tachar el 31?</li>
+<li>¿Por qué la prueba de Fermat no basta, aunque se usen muchas bases?</li>
+<li>Escribe <span class="math inline">\(n-1=2^s d\)</span> para <span class="math inline">\(n=97\)</span>. ¿Cuántos cuadrados hace, a lo más, una base?</li>
+<li>¿Por qué en el Teorema 5 se pide <span class="math inline">\(1\le a\le n-1\)</span> y no cualquier <span class="math inline">\(a\)</span>?</li>
+<li>¿Cuántos mentirosos fuertes tiene <span class="math inline">\(91=7\cdot13\)</span> entre <span class="math inline">\(1\)</span> y <span class="math inline">\(90\)</span>? ¿Cumple la cota de Rabin?</li>
+<li>Si mañana se demostrara la GRH, ¿cambiaría el código de <code>is_prime_u64</code>?</li>
+</ol>
+<details>
+<summary>
+Respuestas
+</summary>
+<ol type="1">
+<li>El 7: <span class="math inline">\(7^2=49\le100\)</span>, y el siguiente primo cumple <span class="math inline">\(11^2=121&gt;100\)</span>. El 7 empieza en <span class="math inline">\(49\)</span>.</li>
+<li><span class="math inline">\(\lceil1000/31\rceil=33\)</span> y <span class="math inline">\(31\cdot33=1023\)</span>; <span class="math inline">\(31^2=961&lt;1023\)</span>. Empieza en 1023.</li>
+<li>Por los números de Carmichael: 561 pasa para toda base que no comparte factores con él.</li>
+<li><span class="math inline">\(96=2^5\cdot3\)</span>: <span class="math inline">\(s=5\)</span>, <span class="math inline">\(d=3\)</span>. Después de <span class="math inline">\(a^3\)</span>, a lo más <span class="math inline">\(s-1=4\)</span> cuadrados.</li>
+<li>Para que <span class="math inline">\(n\)</span> no divida a <span class="math inline">\(a\)</span> y se pueda usar Fermat (paso 2). Con <span class="math inline">\(a=n\)</span>, <span class="math inline">\(a^d\equiv0\)</span>.</li>
+<li>18 (incluye <span class="math inline">\(1\)</span> y <span class="math inline">\(90\)</span>). La cota es <span class="math inline">\(90/4=22.5\)</span> ✓.</li>
+<li>No: para <span class="math inline">\(n&lt;2^{64}\)</span> las 12 bases ya están verificadas. La GRH haría determinista la prueba para <span class="math inline">\(n\)</span> de <strong>cualquier</strong> tamaño, con unas <span class="math inline">\(2(\ln n)^2\)</span> bases.</li>
+</ol>
+</details>
+<hr/>
+<h2 id="problem-set-14">10. Problem Set 14</h2>
+<p><strong>Teoría</strong> (escribe las demostraciones en pasos, como en §2.3)</p>
+<ol type="1">
+<li>Demuestra el invariante de la criba <strong>con solo impares</strong>: el primo impar <span class="math inline">\(p\)</span> tacha <span class="math inline">\(p^2, p^2+2p,\dots\)</span> y eso basta.</li>
+<li>Demuestra que en la ventana <span class="math inline">\([a,b)\)</span> el último múltiplo que tacha <span class="math inline">\(p\)</span> es <span class="math inline">\(\le b-1\)</span> y que el ciclo da <span class="math inline">\(\lfloor (b-1-m_0)/p\rfloor+1\)</span> vueltas, donde <span class="math inline">\(m_0\)</span> es el primer múltiplo del Lema 2 (supón <span class="math inline">\(m_0&lt;b\)</span>).</li>
+<li>Variante del Lema 4: si <span class="math inline">\(p\)</span> es un primo impar, <span class="math inline">\(x^2\equiv y^2\pmod p\)</span> implica <span class="math inline">\(x\equiv\pm y\)</span>. Da un contraejemplo con <span class="math inline">\(n=15\)</span>.</li>
+<li><strong>Korselt (una dirección).</strong> Si <span class="math inline">\(n\)</span> es compuesto, sin factores primos repetidos, y <span class="math inline">\(p-1\mid n-1\)</span> para cada primo <span class="math inline">\(p\mid n\)</span>, entonces <span class="math inline">\(a^{n-1}\equiv1\pmod n\)</span> para todo <span class="math inline">\(a\)</span> coprimo con <span class="math inline">\(n\)</span>. Aplícalo a <span class="math inline">\(561\)</span>. (Pista: Fermat módulo cada <span class="math inline">\(p\)</span>, y luego que <span class="math inline">\(3\)</span>, <span class="math inline">\(11\)</span> y <span class="math inline">\(17\)</span> dividan a <span class="math inline">\(a^{560}-1\)</span>.)</li>
+<li>Demuestra que, con <span class="math inline">\(e\ge1\)</span>, <code>powmod</code> hace a lo más <span class="math inline">\(2(\lfloor\lg e\rfloor+1)\)</span> llamadas a <code>mulmod</code>.</li>
+</ol>
+<p><strong>Cálculo</strong></p>
+<ol start="6" type="1">
+<li>Encuentra a mano la cadena <span class="math inline">\(x_0,\dots,x_s\)</span> de Miller–Rabin para <span class="math inline">\(n=2047\)</span> con <span class="math inline">\(a=3\)</span>, y para <span class="math inline">\(n=1105=5\cdot13\cdot17\)</span> con <span class="math inline">\(a=2\)</span>. ¿Quién delata a quién?</li>
+</ol>
+<p><strong>Implementación (C, C++ y Rust)</strong></p>
+<ol start="7" type="1">
+<li><strong>Criba lineal de Euler</strong> (<span class="math inline">\(O(n)\)</span>): cada compuesto se tacha <strong>una sola vez</strong>, por su menor factor primo. Guarda <code>menor_factor[i]</code> y úsalo para factorizar cualquier <span class="math inline">\(m\le n\)</span> en <span class="math inline">\(O(\log m)\)</span>. Compara su tiempo con el de <code>primes_up_to</code> para <span class="math inline">\(n=10^8\)</span>.</li>
+<li>Genera un primo aleatorio de 61 bits: elige <span class="math inline">\(x\)</span> al azar en <span class="math inline">\([2^{60},2^{61})\)</span> y llama a <code>next_prime</code>. Repite <span class="math inline">\(10^4\)</span> veces y compara el promedio de candidatos probados con la estimación de §5.</li>
+</ol>
+<hr/>
+<h2 id="referencias">Referencias</h2>
+<ul>
+<li>Crandall, R. y Pomerance, C. <em>Prime Numbers: A Computational Perspective</em>, 2ª ed. Springer, 2005.</li>
+<li>Knuth, D. E. <em>The Art of Computer Programming</em>, Vol. 2, 3ª ed., §4.5.4 (<em>Factoring into Primes</em>).</li>
+<li>Cormen, T. H. et al. <em>Introduction to Algorithms</em> (CLRS), 4ª ed., cap. 31 (<em>Number-Theoretic Algorithms</em>), §31.8 (pruebas de primalidad).</li>
+<li>Miller, G. L. (1976). <em>Riemann’s hypothesis and tests for primality</em>. Journal of Computer and System Sciences 13(3).</li>
+<li>Rabin, M. O. (1980). <em>Probabilistic algorithm for testing primality</em>. Journal of Number Theory 12(1).</li>
+<li>Monier, L. (1980). <em>Evaluation and comparison of two efficient probabilistic primality testing algorithms</em>. Theoretical Computer Science 12(1).</li>
+<li>Bach, E. (1990). <em>Explicit bounds for primality testing and related problems</em>. Mathematics of Computation 55(191).</li>
+<li>Agrawal, M., Kayal, N. y Saxena, N. (2004). <em>PRIMES is in P</em>. Annals of Mathematics 160(2).</li>
+<li>Lenstra, H. W. y Pomerance, C. (2019). <em>Primality testing with Gaussian periods</em>. Journal of the European Mathematical Society 21(4).</li>
+<li>Sorenson, J. y Webster, J. (2017). <em>Strong pseudoprimes to twelve prime bases</em>. Mathematics of Computation 86(304).</li>
+<li>Schoenfeld, L. (1976). <em>Sharper bounds for the Chebyshev functions θ(x) and ψ(x). II</em>. Mathematics of Computation 30(134).</li>
+<li>Baker, R. C., Harman, G. y Pintz, J. (2001). <em>The difference between consecutive primes, II</em>. Proceedings of the London Mathematical Society 83(3).</li>
+<li>Cramér, H. (1920). <em>Some theorems concerning prime numbers</em>. Arkiv för Matematik, Astronomi och Fysik 15.</li>
+<li>Alford, W. R., Granville, A. y Pomerance, C. (1994). <em>There are infinitely many Carmichael numbers</em>. Annals of Mathematics 139(3).</li>
+<li>Lean FRO y Mathlib Initiative (21 de noviembre de 2026). <em>Lean verification of the Riemann Hypothesis</em>. Blog de la comunidad Lean, <code>leanprover-community.github.io/blog/posts/riemann-hypothesis/</code>.</li>
+</ul>
+</main><footer>algolib · Estructuras de Datos y Algoritmos. Fuente: <code>notas/L14-primos.md</code>. Regenerar con <code>make html</code>.</footer><script>{
+
+const KEY='algolib-lang';let pref='cpp';try{pref=localStorage.getItem(KEY)||'cpp'}catch(e){}
+function pick(lang,save){
+  for(const g of document.querySelectorAll('.tabs')){
+    const btns=[...g.querySelectorAll('[role=tab]')];if(!btns.length)continue;
+    const b=btns.find(x=>x.dataset.lang===lang)||btns[0];
+    for(const x of btns){const on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden=!on;}
+  }
+  if(save){try{localStorage.setItem(KEY,lang)}catch(e){}}
+}
+for(const g of document.querySelectorAll('.tablist')){
+  g.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){const y=b.getBoundingClientRect().top;pick(b.dataset.lang,true);window.scrollBy(0,b.getBoundingClientRect().top-y);}});
+  g.addEventListener('keydown',e=>{const bs=[...g.querySelectorAll('[role=tab]')];const i=bs.indexOf(document.activeElement);
+    if(i<0)return;let j=i;if(e.key==='ArrowRight')j=(i+1)%bs.length;else if(e.key==='ArrowLeft')j=(i-1+bs.length)%bs.length;else return;
+    e.preventDefault();pick(bs[j].dataset.lang,true);bs[j].focus();});
+}
+pick(pref,false);
+for(const p of document.querySelectorAll('main pre:not(.pizarra):not(.salida)')){
+  const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copiar';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.innerText.replace(/Copiar$/,''));b.textContent='Copiado';}catch(e){b.textContent='No se pudo';}setTimeout(()=>b.textContent='Copiar',1600);});
+  p.appendChild(b);}
+}</script></body></html>

@@ -7,14 +7,20 @@
 
 #include <algolib/common.hpp>
 
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <exception>
 #include <sstream>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#ifdef SIGALRM
+#include <unistd.h>
+#endif
 
 namespace algotest {
 
@@ -75,10 +81,49 @@ struct Lcg {
     }
 };
 
+// Límite de tiempo por caso: un ciclo infinito en el código del alumno se reporta
+// como [FAIL] en vez de congelar la terminal. alarm() es POSIX; donde no existe
+// SIGALRM (Windows) los casos corren sin límite.
+#ifdef SIGALRM
+#define ALGOTEST_LIMITE_S 30
+#define ALGOTEST_TEXTO2(x) #x
+#define ALGOTEST_TEXTO(x) ALGOTEST_TEXTO2(x)
+
+inline const char* volatile caso_actual = "";
+
+inline void escribir(const char* s) { (void)!::write(STDOUT_FILENO, s, std::strlen(s)); }
+
+// Solo funciones async-signal-safe (write, strlen, _exit): el caso pudo quedar
+// detenido a la mitad de un printf o de un new. stdout va con búfer de línea, así
+// que no queda nada pendiente en el búfer de stdio que _exit pudiera perder.
+inline void al_agotar_tiempo(int) {
+    escribir("  [FAIL] ");
+    escribir(caso_actual);
+    escribir("\n         tiempo agotado (" ALGOTEST_TEXTO(ALGOTEST_LIMITE_S) " s): ¿un ciclo infinito?\n");
+    ::_exit(1);
+}
+
+inline void armar_limite(const char* caso) {
+    caso_actual = caso;
+    ::alarm(ALGOTEST_LIMITE_S);
+}
+inline void desarmar_limite() { ::alarm(0); }
+// signal() basta: el manejador termina el proceso en la primera alarma, así que no
+// importa si el sistema lo reinstala (BSD) o no (System V).
+inline void instalar_limite() { std::signal(SIGALRM, al_agotar_tiempo); }
+#else
+inline void armar_limite(const char*) {}
+inline void desarmar_limite() {}
+inline void instalar_limite() {}
+#endif
+
 inline int run(const char* suite) {
     int ok = 0, failed = 0, todo = 0;
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    instalar_limite();
     std::printf("== %s (C++) ==\n", suite);
     for (auto& c : registry()) {
+        armar_limite(c.name);
         try {
             c.fn();
             ++ok;
@@ -93,6 +138,7 @@ inline int run(const char* suite) {
             ++failed;
             std::printf("  [FAIL] %s\n         excepción inesperada: %s\n", c.name, e.what());
         }
+        desarmar_limite();
     }
     std::printf("-- %d ok, %d fallidos, %d pendientes\n", ok, failed, todo);
     return (failed || todo) ? 1 : 0;

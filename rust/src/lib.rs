@@ -21,3 +21,4 @@ pub mod lab10; // Caminos mínimos
 pub mod lab11; // Union-Find y árboles de expansión mínima
 pub mod lab12; // Programación dinámica
 pub mod lab13; // Tries, Fenwick y segment trees
+pub mod lab14; // Números primos: cribas y Miller–Rabin

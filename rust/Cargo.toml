@@ -47,3 +47,6 @@ harness = false
 [[test]]
 name = "lab13"
 harness = false
+[[test]]
+name = "lab14"
+harness = false

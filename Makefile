@@ -7,6 +7,8 @@
 #   make c-fugas-lab01 # busca fugas de memoria en tu C (en macOS usa `leaks`)
 #   make all-labs      # todos los labs, los tres lenguajes
 #   make extraer-L00   # copia los programas de las notas de L00 a ejemplos/L00/
+#   make akademos      # exporta las notas a Akademos (notas/akademos/algolib.json)
+#   make akademos-clase LECCIONES=L01  # la clase de L01 en Akademos, desde su guion
 #   make clean
 
 LABS := $(patsubst cpp/tests/%,%,$(wildcard cpp/tests/lab*))
@@ -15,7 +17,7 @@ CBUILD := c/build
 
 # Nota: las reglas lab%/cpp-lab%/rust-lab% son patrones; no se declaran .PHONY
 # porque make omite la búsqueda de reglas implícitas para objetivos .PHONY.
-.PHONY: all-labs clean configure cconfigure html diagramas ejemplos extraer actualizar
+.PHONY: all-labs clean configure cconfigure html diagramas ejemplos extraer actualizar akademos akademos-clase
 
 configure:
 	@cmake -S cpp -B $(BUILD) > /dev/null
@@ -78,6 +80,20 @@ extraer:
 
 html: diagramas
 	python3 notas/herramientas/build_html.py
+
+# Las notas como cursos de Akademos (ver notas/herramientas/AKADEMOS.md).
+# LECCIONES="L00 L03" exporta solo esas.
+akademos: diagramas
+	python3 -m unittest -q notas/herramientas/test_akademos_export.py
+	python3 notas/herramientas/akademos_export.py $(LECCIONES)
+
+# La clase de cada lección como curso de Akademos, generada de su guion del
+# profesor, más el guion de grabación (notas/akademos/LNN-clase.json y
+# LNN-grabacion.md). LECCIONES="L01" genera solo esa; ESTRICTO=1 falla con
+# cualquier aviso ⚠ (referencias al libro que no existen, ❓ sin respuesta).
+akademos-clase:
+	python3 -m unittest -q notas/herramientas/test_akademos_clase.py
+	python3 notas/herramientas/akademos_clase.py $(LECCIONES) $(if $(ESTRICTO),--estricto)
 
 clean:
 	rm -rf $(BUILD) $(CBUILD) c/build-fugas rust/target

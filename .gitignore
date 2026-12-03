@@ -13,3 +13,5 @@ rust/target/
 .venv/
 # programas extraídos de las notas (make extraer-LNN)
 ejemplos/
+# exportación a Akademos (make akademos): se regenera de las notas
+notas/akademos/

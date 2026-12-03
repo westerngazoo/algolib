@@ -109,6 +109,7 @@ Los tests de los tres lenguajes usan el **mismo generador pseudoaleatorio** (`Lc
 | 11 | Union-Find y MST | `DisjointSet`, Kruskal, Prim | `find` mutante | ✅ |
 | 12 | Programación dinámica | Fibonacci, LCS, edición, mochila, LIS, monedas | `char*` vs. `std::string` vs. UTF-8 `&str` | ✅ |
 | 13 | Tries y árboles de rango | `Trie`, `FenwickTree`, `SegmentTree` | — | ✅ |
+| 14 | Primos | `primes_up_to`, `segmented_primes`, `is_prime_u64`, `next_prime` | `unsigned __int128` (extensión de GCC/Clang) vs. `u128` | ✅ |
 
 \* ✅ = los tests pasan contra la solución de referencia del instructor en los tres lenguajes. ⏳ = los tests compilan y salen como `[TODO]`; se validan al llegar a cada lección.
 
