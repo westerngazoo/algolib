@@ -76,6 +76,42 @@ make akademos-clase LECCIONES=L01 ESTRICTO=1  # falla si hay avisos
 - Se importa con el mismo `akctl import`. Ojo: reimportar borra los videos que
   hayas subido en el editor (ver arriba).
 
+## 2c. El camino, el lab y el curso «Entrevista»
+
+- **Camino.** `make akademos` escribe también `notas/akademos/camino.json`: el
+  camino «Estructuras de Datos y Algoritmos», con los cursos de las lecciones en
+  orden. Se importa **después** del libro: `akctl import-path notas/akademos/camino.json`
+  (aparece en «Caminos»). Los cursos quedan además encadenados como prerrequisitos.
+- **Lab.** Cada curso del libro termina con una lección «Lab NN»: el comando
+  `make labNN` y enlaces al código y a las pruebas del lab en GitHub.
+- **Entrevista.** Un curso aparte, «Algoritmos · Entrevista», con un módulo por
+  lección: «Resumen» (hoja de repaso) y «Preguntas» (opción múltiple y numéricas,
+  que Akademos califica; de texto, que el alumno se autoevalúa). Se escribe en
+  `notas/entrevista/LNN-entrevista.md`:
+
+  ```markdown
+  # L05 — Entrevista: Ordenamiento
+  ## Resumen
+  …la hoja de repaso, en Markdown…
+  ## Preguntas
+  ### ¿Cota inferior de ordenar por comparaciones?
+  - [ ] $O(n)$
+  - [x] $\Omega(n \lg n)$
+  Por qué: el árbol de decisión tiene $n!$ hojas.
+
+  ### ¿Comparaciones de mergesort con $n=4$, peor caso?
+  Número: 5
+  Tolerancia: 0
+  Por qué: …
+
+  ### Explica con tus palabras…
+  Respuesta modelo: …
+  ```
+
+  `make akademos-entrevista [LECCIONES="L05 L06"]` escribe
+  `notas/akademos/entrevista.json`; se importa con `akctl import`. Una pregunta
+  mal formada (dos `[x]`, sin respuesta, número inválido) detiene la exportación.
+
 ## 3. Escribir notas que se vean bien en Akademos
 
 Akademos dibuja tal cual tres cosas que las notas ya usan (R-0110 de Akademos):

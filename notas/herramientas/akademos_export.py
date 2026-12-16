@@ -3,7 +3,7 @@
 
 Uso:   python3 notas/herramientas/akademos_export.py            # todas las lecciones
        python3 notas/herramientas/akademos_export.py L00 L03    # solo esas
-Salida: notas/akademos/algolib.json  (y los PNG de los diagramas en notas/akademos/png/)
+Salida: notas/akademos/algolib.json, notas/akademos/camino.json  (y los PNG de los diagramas en notas/akademos/png/)
 
 Cada lección (`notas/LNN-*.md`, nunca un guion del profesor) es un curso de
 Akademos; cada sección `## ` de la lección es una lección del curso con una
@@ -140,22 +140,45 @@ def unnumbered(name):
     return re.sub(r"^\d+(\.\d+)*\.?\s+", "", name)
 
 
-def course(md_name, text, image=lambda alt, path: f"_[{alt}]_"):
-    """La nota `md_name` como curso del paquete de `akctl import`."""
+def edges(courses):
+    """Cada curso, prerrequisito del siguiente: L00 → L01 → … (Akademos los muestra como un camino).
+
+    Solo entre cursos presentes en el paquete, para que exportar unas pocas lecciones no deje aristas sueltas.
+    """
+    return [
+        {"from_title": a["title"], "to_title": b["title"], "kind": "prerequisite"}
+        for a, b in zip(courses, courses[1:])
+    ]
+
+
+def path_seed(courses):
+    """El camino «Algoritmos»: los cursos del paquete en orden (para `akctl import-path`)."""
+    return {
+        "slug": "algoritmos",
+        "title": CURSO,
+        "summary": "De los prerrequisitos a primos y Miller–Rabin, lección por lección.",
+        "area": "COM",
+        "steps": [{"course": c["title"]} for c in courses],
+    }
+
+
+def course(md_name, text, image=lambda alt, path: f"_[{alt}]_", lab=None):
+    """La nota `md_name` como curso del paquete de `akctl import`.
+
+    `lab`, si lo hay, es el Markdown del lab: va como última lección del curso.
+    """
     title, secs = sections(convert(text.split("\n"), image))
     code = md_name[:3]
+    lessons = [
+        {"title": unnumbered(n), "items": [{"kind": "reading", "title": n, "markdown": tidy(b)}]}
+        for n, b in secs
+    ]
+    if lab:
+        lessons.append({"title": f"Lab {code[1:]}", "items": [{"kind": "reading", "title": f"Lab {code[1:]}", "markdown": lab}]})
     return {
         "title": f"Algoritmos · {code} — {title.split(' — ', 1)[-1]}",
         "summary": f"{CURSO}. {title}.",
-        "modules": [
-            {
-                "title": title,
-                "lessons": [
-                    {"title": unnumbered(n), "items": [{"kind": "reading", "title": n, "markdown": tidy(b)}]}
-                    for n, b in secs
-                ],
-            }
-        ],
+        "modules": [{"title": title, "lessons": lessons}],
     }
 
 
@@ -205,14 +228,22 @@ def main(wanted):
         missing = set(wanted) - {p.name[:3] for p in notes}
         if missing:
             sys.exit(f"✗ no hay notas para {', '.join(sorted(missing))}")
-    courses = [course(p.name, p.read_text(encoding="utf-8"), image) for p in notes]
+    from akademos_clase import lab_paths, lab_reading  # here: akademos_clase imports this module
+
+    def lab_of(p):
+        paths = lab_paths(p.name[:3])
+        return lab_reading(p.name[:3], paths) if paths else None
+
+    courses = [course(p.name, p.read_text(encoding="utf-8"), image, lab_of(p)) for p in notes]
     OUT.mkdir(exist_ok=True)
     dest = OUT / "algolib.json"
     bundle = {
         "source": f"algolib — {CURSO}: las notas, exportadas por notas/herramientas/akademos_export.py.",
         "courses": courses,
+        "edges": edges(courses),
     }
     dest.write_text(json.dumps(bundle, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "camino.json").write_text(json.dumps(path_seed(courses), ensure_ascii=False, indent=2), encoding="utf-8")
     for c in courses:
         size = len(json.dumps(c, ensure_ascii=False).encode()) // 1024
         warn = "  ⚠ pasa de 2 MB: el servidor lo rechazará" if size > 2000 else ""
