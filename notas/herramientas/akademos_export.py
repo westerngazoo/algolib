@@ -49,13 +49,18 @@ def cells(row):
     return [p.strip().replace("\\|", "|") for p in parts]
 
 
+def bold(cell):
+    """The cell in bold, unless it already has emphasis (`****x****` renders as text)."""
+    return cell if "*" in cell else f"**{cell}**"
+
+
 def table(rows):
     """Una tabla Markdown (encabezado, separador, filas) como lista."""
     head = cells(rows[0])
     out = []
     for r in rows[2:]:
         c = cells(r)
-        first = [f"**{c[0]}**"] if c[0] else []
+        first = [bold(c[0])] if c[0] else []
         rest = [f"{h}: {v}" for h, v in zip(head[1:], c[1:]) if v]
         out.append("- " + " · ".join(first + rest))
     return out
@@ -130,6 +135,11 @@ def tidy(lines):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines).strip())
 
 
+def unnumbered(name):
+    """A section title without its «3. » prefix: Akademos numbers the lessons itself."""
+    return re.sub(r"^\d+(\.\d+)*\.?\s+", "", name)
+
+
 def course(md_name, text, image=lambda alt, path: f"_[{alt}]_"):
     """La nota `md_name` como curso del paquete de `akctl import`."""
     title, secs = sections(convert(text.split("\n"), image))
@@ -141,7 +151,7 @@ def course(md_name, text, image=lambda alt, path: f"_[{alt}]_"):
             {
                 "title": title,
                 "lessons": [
-                    {"title": n, "items": [{"kind": "reading", "title": n, "markdown": tidy(b)}]}
+                    {"title": unnumbered(n), "items": [{"kind": "reading", "title": n, "markdown": tidy(b)}]}
                     for n, b in secs
                 ],
             }

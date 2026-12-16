@@ -99,7 +99,7 @@ Lo demás lo reescribe el exportador:
 | `![alt](diagramas/x.svg)` | PNG incrustado, renderizado con Chrome sin ventana (Akademos no acepta SVG). Sin Chrome, queda *[alt]* |
 
 Reglas prácticas:
-- **Una sección `## ` es una lección de Akademos.** Si una sección es enorme,
+- **Una sección `## ` es una lección de Akademos**, sin su «3. » del título (Akademos numera las lecciones; la lectura conserva el número para los «§3.2» del texto). Si una sección es enorme,
   partirla en dos `## ` la hace más fácil de leer allá.
 - **Dentro de `::: {.tabs}` solo van bloques de código.** Con una frase en
   medio, Akademos deja el bloque sin pestañas (y se ve `::: {.tabs}`).
