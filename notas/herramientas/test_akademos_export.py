@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from akademos_export import convert, course, sections, unnumbered  # noqa: E402
+from akademos_export import convert, course, edges, path_seed, sections, unnumbered  # noqa: E402
 
 NOTE = """# Lección 9 — Prueba: una nota chica
 
@@ -111,3 +111,31 @@ class Emphasis(unittest.TestCase):
         lesson = c["modules"][0]["lessons"][0]
         self.assertEqual(lesson["title"], "Tablas y código")
         self.assertEqual(lesson["items"][0]["title"], "1. Tablas y código")
+
+
+class LabAndPath(unittest.TestCase):
+    def test_the_lab_is_the_last_lesson_of_the_course(self):
+        c = course("L09-prueba.md", NOTE, lab="Ya puedes empezar el lab09.")
+        last = c["modules"][0]["lessons"][-1]
+        self.assertEqual(last["title"], "Lab 09")
+        self.assertEqual(last["items"][0]["markdown"], "Ya puedes empezar el lab09.")
+
+    def test_without_a_lab_the_course_ends_with_its_last_section(self):
+        c = course("L09-prueba.md", NOTE)
+        self.assertEqual(c["modules"][0]["lessons"][-1]["title"], "Ejercicio")
+
+    def test_each_course_is_the_prerequisite_of_the_next_and_one_course_has_no_edges(self):
+        cs = [{"title": "A"}, {"title": "B"}, {"title": "C"}]
+        self.assertEqual(
+            edges(cs),
+            [
+                {"from_title": "A", "to_title": "B", "kind": "prerequisite"},
+                {"from_title": "B", "to_title": "C", "kind": "prerequisite"},
+            ],
+        )
+        self.assertEqual(edges(cs[:1]), [])
+
+    def test_the_path_lists_the_courses_in_order_by_title(self):
+        p = path_seed([{"title": "A"}, {"title": "B"}])
+        self.assertEqual(p["steps"], [{"course": "A"}, {"course": "B"}])
+        self.assertEqual((p["slug"], p["area"]), ("algoritmos", "COM"))

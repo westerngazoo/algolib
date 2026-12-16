@@ -9,6 +9,7 @@
 #   make extraer-L00   # copia los programas de las notas de L00 a ejemplos/L00/
 #   make akademos      # exporta las notas a Akademos (notas/akademos/algolib.json)
 #   make akademos-clase LECCIONES=L01  # la clase de L01 en Akademos, desde su guion
+#   make akademos-entrevista  # el curso «Entrevista» (notas/entrevista/) en Akademos
 #   make clean
 
 LABS := $(patsubst cpp/tests/%,%,$(wildcard cpp/tests/lab*))
@@ -17,7 +18,7 @@ CBUILD := c/build
 
 # Nota: las reglas lab%/cpp-lab%/rust-lab% son patrones; no se declaran .PHONY
 # porque make omite la búsqueda de reglas implícitas para objetivos .PHONY.
-.PHONY: all-labs clean configure cconfigure html diagramas ejemplos extraer actualizar akademos akademos-clase
+.PHONY: all-labs clean configure cconfigure html diagramas ejemplos extraer actualizar akademos akademos-clase akademos-entrevista
 
 configure:
 	@cmake -S cpp -B $(BUILD) > /dev/null
@@ -97,3 +98,8 @@ akademos-clase:
 
 clean:
 	rm -rf $(BUILD) $(CBUILD) c/build-fugas rust/target
+
+# El curso «Entrevista»: resumen y preguntas por lección, desde notas/entrevista/.
+akademos-entrevista:
+	python3 -m unittest -q notas/herramientas/test_akademos_entrevista.py
+	python3 notas/herramientas/akademos_entrevista.py $(LECCIONES)

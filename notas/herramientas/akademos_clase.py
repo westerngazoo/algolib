@@ -503,7 +503,7 @@ def _notes_file(code):
     return found[0] if found else None
 
 
-def _lab_paths(lesson):
+def lab_paths(lesson):
     """Lo que el lab de la lección tiene en c/, cpp/ y rust/: [(ruta, es_carpeta)]."""
     lab, out = "lab" + lesson[1:], []
     for top in ("c", "cpp", "rust"):
@@ -536,7 +536,7 @@ def export(lesson):
         if p:
             files[code], index[code] = p.name, headings(p.read_text(encoding="utf-8"))
     warnings = drift(refs, index)
-    paths = _lab_paths(lesson)
+    paths = lab_paths(lesson)
     lab = None
     if paths:
         guide = next((h for h in index[lesson].values() if re.search(r"Gu[ií]a del lab", h[0], re.I)), None)
